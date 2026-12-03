@@ -1,0 +1,8 @@
+# Generated or managed by tools
+.next/
+node_modules/
+package-lock.json
+next-env.d.ts
+
+# Markdown is kept as written (Prettier would realign every table)
+*.md
