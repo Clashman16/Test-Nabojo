@@ -20,6 +20,7 @@
 12. [Processus de développement d'une fonctionnalité](#12-processus-de-développement-dune-fonctionnalité)
 13. [Ordre de développement](#13-ordre-de-développement)
 14. [Décisions techniques](#14-décisions-techniques)
+15. [Conception par fonctionnalité](#15-conception-par-fonctionnalité)
 
 ---
 
@@ -110,6 +111,7 @@ hooks/
   useStoryPlayer.ts          État de la lecture
   useLeaveGuard.ts           Avertissement avant de quitter
 lib/
+  idea/                      IdeaValidator (F1)
   adventure/                 Modèle, schéma Zod, règles, validateur
   generation/                AdventureGenerator, implémentation OpenAI, gestion des erreurs
   ink/                       InkWriter, InkCompiler, StoryExplorer, règles de texte Ink
@@ -291,7 +293,7 @@ type GenerationErrorCode =
 
 - Environnement d'exécution `node` (valeur par défaut de Vitest) : aucun test ne passe par le navigateur ni par l'interface, conformément à F8.
 - **Aucun appel réel à OpenAI** : les tests utilisent `FakeAdventureGenerator`. Le client OpenAI lui-même est remplacé par un double de test pour vérifier la traduction des erreurs.
-- Fichier `vitest.config.mts` avec le plugin `vite-tsconfig-paths` pour que l'alias `@/` fonctionne dans les tests.
+- Fichier `vitest.config.mts` avec l'option `resolve.tsconfigPaths` de Vite pour que l'alias `@/` fonctionne dans les tests.
 - Structure d'un test : **Arrange / Act / Assert**, un comportement par test, nom en anglais qui décrit le comportement : `it('rejects a choice text containing brackets')`.
 - `--passWithNoTests` est retiré du script `test` dès le premier test (déjà prévu dans la documentation de la CI).
 
@@ -305,10 +307,9 @@ type GenerationErrorCode =
 
 | Paquet | Type | Rôle | Fonctionnalité |
 |---|---|---|---|
-| `vite-tsconfig-paths` | développement | Alias `@/` dans les tests | Étape 0 |
-| `prettier` | développement | Mise en forme du code (D4) | Étape 0 |
+| `prettier` | développement | Mise en forme du code (D4) | F1 |
 
-Non nécessaires : `jsdom`, `@testing-library/react` et `@vitejs/plugin-react` ne servent qu'aux tests d'interface, écartés par F8. `server-only` est fourni par Next.js sans installation.
+Non nécessaire : `vite-tsconfig-paths`, car Vite 8 (installé avec Vitest 5) gère les alias de `tsconfig.json` avec l'option `resolve.tsconfigPaths`. Non nécessaires non plus : `jsdom`, `@testing-library/react` et `@vitejs/plugin-react` ne servent qu'aux tests d'interface, écartés par F8. `server-only` est fourni par Next.js sans installation.
 
 **Points d'attention relevés dans les versions installées**
 - `@xyflow/react` 13 : les modifications de nœuds passent par `changes.applyTo(nodes)` ; les anciennes fonctions `applyNodeChanges` des exemples en ligne n'existent plus.
@@ -339,7 +340,7 @@ Ordre proposé selon les dépendances entre fonctionnalités :
 
 | Étape | Fonctionnalité | Ce qu'elle apporte aux suivantes |
 |---|---|---|
-| 0 | **Mise en place des conventions** (tâche technique, label `Chore`) | Prettier (D4), modèles d'issue et de PR (D6), configuration Vitest, page d'accueil du modèle Next.js vidée |
+| 0 | **Mise en place des conventions**, faite dans la branche de F1 | Prettier (D4), modèles d'issue et de PR (D6), configuration Vitest, page d'accueil du modèle Next.js vidée |
 | 1 | **F1** Saisie de l'idée | Première page, premiers tests |
 | 2 | **F2** Génération | Modèle, schéma, règles, validateur, aventure d'exemple, faux générateur |
 | 3 | **F3** Graphe | Affichage de l'aventure |
@@ -364,3 +365,160 @@ F7 passe avant F6 parce que la lecture joue le texte Ink compilé. Les tests uni
 | D4 | Mise en forme du code | **Prettier**, avec un script `npm run format` et une vérification `format:check` dans la CI | Formatage identique partout, revues de code centrées sur le fond |
 | D5 | Styles | **CSS Modules** (`<Composant>.module.css`), pas de Tailwind | CSS classique, un fichier par composant, déjà utilisé par le modèle Next.js |
 | D6 | Modèles d'issue et de Pull Request | Fichiers dans `.github/ISSUE_TEMPLATE/` et `.github/pull_request_template.md` | Même structure pour chaque issue et Pull Request : description, critères d'acceptation, `Closes #` |
+
+---
+
+## 15. Conception par fonctionnalité
+
+### 15.1 F1 Saisie de l'idée
+
+Issue [#5](https://github.com/Clashman16/Test-Nabojo/issues/5), branche `feature/f1-idea-input`. La mise en place des conventions (ancienne étape 0) est faite dans cette même branche, en commits séparés.
+
+#### 15.1.1 Mise en place des conventions
+
+| Élément | Contenu |
+|---|---|
+| `.gitignore` | Ajout de `.claude/settings.local.json` (réglages locaux de Claude Code, propres à ton poste) |
+| Prettier (D4) | `prettier` en dépendance de développement ; `.prettierrc.json` vide `{}` (réglages par défaut : guillemets doubles, points-virgules, 80 colonnes, déjà le style du modèle Next.js) ; `.prettierignore` : `.next/`, `node_modules/`, `package-lock.json`, `next-env.d.ts`, **fichiers Markdown** (Prettier réalignerait tous les tableaux des spécifications) ; scripts `format` (`prettier --write .`) et `format:check` (`prettier --check .`) |
+| Fins de ligne | `.gitattributes` : `* text=auto eol=lf`. Ton Git convertit les fins de ligne en CRLF (Windows) à l'extraction (`core.autocrlf=true`), alors que Prettier attend LF : sans ce fichier, `format:check` échouerait sur ton poste mais pas dans la CI. Visual Studio gère LF sans problème |
+| Formatage de l'existant | Un commit à part qui ne contient que le résultat de `npm run format` |
+| CI | Étape « Mise en forme (Prettier) » → `npm run format:check`, juste après l'installation ; tableau de la CI du README mis à jour |
+| Modèles GitHub (D6) | `.github/ISSUE_TEMPLATE/feature.md` (label `Feature`), `chore.md` (label `Chore`), `bug.md` (sans label : la priorité P0/P1/P2 est choisie à la création) ; `.github/pull_request_template.md` (Summary, Changes, Verification, `Closes #`) |
+| Vitest | `vitest.config.mts` : environnement `node`, alias `@/` par l'option **native** de Vite 8 `resolve.tsconfigPaths: true` (voir ci-dessous) ; `--passWithNoTests` retiré du script `test` |
+| Page de démonstration | Suppression de `app/page.module.css` et des 5 SVG de `public/` ; `app/page.tsx` réécrit |
+| Mise en page racine | `app/layout.tsx` : `lang="fr"`, titre « Mini-aventure à choix », description en français ; polices Geist conservées |
+
+**Écart avec le § 11** : la documentation Next.js propose le paquet `vite-tsconfig-paths`, mais Vite 8 (installé avec Vitest 5) lit désormais lui-même les alias de `tsconfig.json`. Une dépendance de moins ; le § 11 est mis à jour.
+
+#### 15.1.2 Fichiers
+
+```
+lib/idea/
+  IdeaValidator.ts           Classe de validation (navigateur et, en F2, serveur)
+  IdeaValidator.test.ts      Tests unitaires
+components/
+  AdventureStudio.tsx        'use client' : composant racine, affiche IdeaForm
+  idea/IdeaForm.tsx          'use client' : champ, compteur, message, bouton Générer
+  idea/IdeaForm.module.css
+  idea/ideaErrorMessages.ts  Messages en français associés aux codes d'erreur
+app/
+  page.tsx                   Composant serveur : titre de la page + <AdventureStudio />
+  layout.tsx                 lang="fr", métadonnées
+```
+
+`lib/idea/` s'ajoute à l'arborescence du § 3 : la validation de l'idée n'appartient pas au modèle de l'aventure.
+
+#### 15.1.3 `IdeaValidator`
+
+```ts
+export const MAX_IDEA_LENGTH = 1000;
+
+export type IdeaValidationError = "EMPTY" | "TOO_LONG";
+
+export type IdeaValidationResult =
+  | { readonly isValid: true; readonly length: number }
+  | {
+      readonly isValid: false;
+      readonly length: number;
+      readonly error: IdeaValidationError;
+    };
+
+export class IdeaValidator {
+  constructor(private readonly maxLength: number = MAX_IDEA_LENGTH) {}
+
+  /** Removes leading and trailing whitespace: this is the text sent to generation. */
+  normalize(idea: string): string;
+
+  /** Number of characters of the normalized idea, as the author perceives them. */
+  countCharacters(idea: string): number;
+
+  validate(idea: string): IdeaValidationResult;
+}
+```
+
+| Règle | Détail |
+|---|---|
+| Nettoyage | Les espaces, tabulations et retours à la ligne **en début et en fin** sont retirés (`trim()`) avant toute vérification. C'est aussi le texte qui sera envoyé en F2 |
+| `EMPTY` | Idée nettoyée vide (champ vide, espaces seuls, retours à la ligne seuls) |
+| `TOO_LONG` | Idée nettoyée de plus de 1 000 caractères. **1 000 est accepté** |
+| Ordre | `EMPTY` est vérifié avant `TOO_LONG` (une seule erreur à la fois) |
+| Comptage | En **points de code** Unicode (`[...text].length`), pas en unités UTF-16 (`text.length`) |
+
+**Pourquoi les points de code ?** En JavaScript, `"é".length` vaut 1 mais `"😀".length` vaut 2 : la propriété compte des unités de 16 bits, comme `string.Length` en C#. Compter les points de code fait qu'un emoji simple compte pour 1, ce que l'auteur attend. Les emoji composés (famille, drapeau) comptent encore pour plusieurs : cas marginal, accepté.
+
+Le constructeur prend la limite en paramètre (1 000 par défaut) : les tests peuvent vérifier la règle sur de petites valeurs, et la même classe servira côté serveur en F2.
+
+#### 15.1.4 Interface
+
+**`IdeaForm`** (`'use client'`)
+
+| Propriété | Type | Rôle |
+|---|---|---|
+| `onSubmit` | `(idea: string) => void` | Appelée avec l'idée **nettoyée** quand l'auteur clique sur Générer. Branchée sur la génération en F2 |
+| `validator` | `IdeaValidator` (facultatif) | Injection ; par défaut une instance partagée avec la limite de 1 000 |
+
+Comportement :
+- `<textarea>` multiligne avec une étiquette visible « Votre idée » liée par `htmlFor` / `id` (`useId`).
+- État : le texte saisi (`useState`). La validation est **recalculée à chaque rendu** à partir du texte, sans état supplémentaire ni `useEffect`.
+- **Compteur** sous le champ : « 123 / 1 000 caractères » (suggestion S1).
+- `TOO_LONG` : message sous le champ, « Votre idée dépasse 1 000 caractères. Raccourcissez-la pour pouvoir générer l'aventure. » ; le champ reçoit `aria-invalid="true"` et `aria-describedby` vers le message, pour les lecteurs d'écran.
+- `EMPTY` : **aucun message** (le champ est vide au chargement, un message d'erreur serait agressif) ; seul le bouton est désactivé.
+- La saisie **n'est pas bloquée** à 1 000 caractères (pas d'attribut `maxLength`) : l'auteur qui colle un texte trop long voit le message et peut le raccourcir.
+- Bouton « Générer » de type `submit`, `disabled` tant que l'idée est invalide. Le formulaire empêche le rechargement de la page (`event.preventDefault()`).
+
+**`ideaErrorMessages`** : `Record<IdeaValidationError, string | null>` (`EMPTY` → `null`, `TOO_LONG` → message ci-dessus). Les messages restent dans la couche interface ; `IdeaValidator` ne renvoie que des codes.
+
+**`AdventureStudio`** (`'use client'`) : affiche `IdeaForm`. En F1, `onSubmit` ne fait rien (fonction vide commentée « wired to generation in F2 »).
+
+**`app/page.tsx`** (composant serveur) : `<main>` avec le titre `<h1>` « Mini-aventure à choix », une phrase d'introduction et `<AdventureStudio />`.
+
+Styles : `IdeaForm.module.css` (champ pleine largeur, hauteur de 8 lignes redimensionnable verticalement, message en rouge, bouton désactivé grisé). `globals.css` conservé.
+
+#### 15.1.5 Tests
+
+`lib/idea/IdeaValidator.test.ts` (unitaires, environnement node) :
+
+| Cas | Résultat attendu |
+|---|---|
+| Chaîne vide | `EMPTY` |
+| Espaces seuls | `EMPTY` |
+| Retours à la ligne et tabulations seuls | `EMPTY` |
+| Une idée courte | valide |
+| Idée sur plusieurs lignes | valide ; `normalize` conserve les retours à la ligne internes |
+| Exactement 1 000 caractères | valide |
+| 1 001 caractères | `TOO_LONG` |
+| 1 000 caractères entourés d'espaces | valide (les espaces de bord ne comptent pas) |
+| Accents (`é`) et emoji (`😀`) | comptent chacun pour 1 |
+| Limite injectée (ex. 5) | `TOO_LONG` à 6 caractères |
+| `normalize` | retire les espaces de bord |
+
+Pas de test d'interface (F8 les écarte) : le comportement d'`IdeaForm` est vérifié par ton test fonctionnel. Non-régression : toute la suite dans la CI.
+
+**Test fonctionnel à faire de ton côté** (`npm run dev`, puis http://localhost:3000) :
+1. Page vide : bouton Générer grisé, compteur à 0.
+2. Saisir des espaces et des retours à la ligne seuls : bouton toujours grisé.
+3. Saisir une idée sur plusieurs lignes : bouton actif.
+4. Coller plus de 1 000 caractères : message rouge sous le champ, bouton grisé ; raccourcir : le message disparaît.
+
+#### 15.1.6 Suggestions
+
+| Réf | Suggestion | Statut |
+|---|---|---|
+| S1 | Compteur « n / 1 000 caractères » sous le champ : l'auteur voit la limite approcher | Inclus |
+| S2 | Texte d'exemple dans le champ (*placeholder*) : « Ex. : Un chat cherche la clé d'un grenier mystérieux… » | Inclus |
+| S3 | Raccourci Ctrl+Entrée pour générer | Non inclus : utile seulement à partir de F2 |
+
+#### 15.1.7 Commits prévus
+
+1. `docs: specify F1 technical design`
+2. `chore: ignore local Claude settings`
+3. `chore: add Prettier configuration and format scripts`
+4. `style: format codebase with Prettier`
+5. `ci: check formatting in CI pipeline`
+6. `chore: add issue and pull request templates`
+7. `test: configure Vitest with path aliases`
+8. `chore: remove Next.js starter page content`
+9. `feat(idea): add IdeaValidator`
+10. `test(idea): cover idea validation rules` (retire aussi `--passWithNoTests`)
+11. `feat(idea): add IdeaForm component`
+12. `feat(app): render AdventureStudio on home page`
