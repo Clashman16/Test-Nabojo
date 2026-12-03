@@ -41,6 +41,7 @@ A single job, `verify`, runs on `ubuntu-latest` with Node.js 24 (matching `engin
 | Step | Command | Purpose |
 |---|---|---|
 | Install | `npm ci` | Clean install of the exact versions locked in `package-lock.json`; fails if the lock file is out of sync |
+| Format | `npm run format:check` | Prettier formatting check (run `npm run format` to fix) |
 | Lint | `npm run lint` | ESLint static analysis |
 | Types | `npm run typecheck` | Generates Next.js types (`next typegen`), then runs `tsc --noEmit` |
 | Tests | `npm test` | Runs the Vitest suite once |
@@ -54,6 +55,7 @@ The npm download cache is restored by `actions/setup-node` and keyed on the hash
 
 ```bash
 npm ci
+npm run format:check
 npm run lint
 npm run typecheck
 npm test
