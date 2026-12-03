@@ -522,3 +522,232 @@ Pas de test d'interface (F8 les écarte) : le comportement d'`IdeaForm` est vér
 10. `test(idea): cover idea validation rules` (retire aussi `--passWithNoTests`)
 11. `feat(idea): add IdeaForm component`
 12. `feat(app): render AdventureStudio on home page`
+
+### 15.2 F2 Génération
+
+Issue [#7](https://github.com/Clashman16/Test-Nabojo/issues/7), branche `feature/f2-generation`.
+
+#### 15.2.1 Vue d'ensemble
+
+```
+IdeaForm ──onSubmit(idea)──► useAdventureGeneration (useActionState)
+                                   │ appelle
+                                   ▼
+                     generateAdventure(idea)            'use server'
+                                   │
+                                   ▼
+                     AdventureGenerationService.generate(idea)
+                       1. IdeaValidator          → INVALID_IDEA
+                       2. AdventureGenerator     → OpenAI (ou faux générateur dans les tests)
+                       3. Langue idée = langue aventure (R13) → INVALID_ADVENTURE
+                       4. AdventureValidator (R1 à R11)       → INVALID_ADVENTURE
+                                   │
+                                   ▼
+                     GenerationResult { ok: true, adventure } | { ok: false, error }
+```
+
+La logique est dans `AdventureGenerationService` (classe testable sans réseau) ; la Server Action ne fait qu'assembler les objets et l'appeler.
+
+#### 15.2.2 Fichiers
+
+```
+lib/adventure/
+  Adventure.ts                 Types Adventure, Scene, Choice (§ 5), déduits du schéma
+  AdventureSchema.ts           Schéma Zod du modèle
+  AdventureGraph.ts            Parcours : scènes atteignables, détection de boucle
+  ValidationRule.ts            Interface + type ValidationIssue
+  AdventureValidator.ts        Applique une liste de règles
+  rules/                       Une classe par règle (voir 15.2.4)
+  defaultRules.ts              Liste des règles R1 à R11 utilisée par F2
+lib/generation/
+  GenerationResult.ts          GenerationResult, GenerationErrorCode (§ 8)
+  AdventureGenerator.ts        Interface + type GeneratorOutcome
+  AdventureGenerationService.ts
+  GeneratedAdventureSchema.ts  Forme de la réponse demandée au modèle
+  GeneratedAdventureMapper.ts  Réponse du modèle → Adventure
+  adventurePrompt.ts           Instructions envoyées au modèle
+  OpenAiAdventureGenerator.ts  'server-only'
+  GenerationErrorMapper.ts     'server-only' : erreurs OpenAI → codes
+  MissingApiKeyGenerator.ts    Générateur utilisé quand la clé est absente
+lib/server/composition.ts      'server-only' : assemble le service
+app/actions/generate-adventure.ts   Server Action
+hooks/useAdventureGeneration.ts
+components/generation/generationErrorMessages.ts
+components/generation/GenerationStatus.tsx (+ .module.css)
+components/adventure/AdventureOutline.tsx (+ .module.css)   provisoire, voir 15.2.7
+tests/fixtures/sample-adventure.ts
+tests/fakes/FakeAdventureGenerator.ts
+```
+
+#### 15.2.3 Ce que le modèle renvoie
+
+Sortie structurée (`client.responses.parse` + `zodTextFormat`) : le modèle doit renvoyer un JSON conforme à ce schéma, sinon la bibliothèque lève une erreur.
+
+```ts
+GeneratedAdventureSchema = {
+  ideaLanguage: "fr" | "en",       // langue détectée de l'idée (D2)
+  adventureLanguage: "fr" | "en",  // langue dans laquelle l'aventure est écrite
+  title: string,
+  startSceneId: string,
+  scenes: [{
+    id: string,                    // ex. "scene_1", "ending_1"
+    title: string,
+    text: string,
+    isEnding: boolean,
+    choices: [{ text: string, targetSceneId: string }],
+  }],
+}
+```
+
+- Le schéma ne fixe que la **forme**. Les sorties structurées d'OpenAI imposent que tous les champs soient obligatoires et n'acceptent qu'une partie des contraintes Zod : les nombres de scènes ou de choix sont vérifiés par les règles, pas par le schéma.
+- `GeneratedAdventureMapper` convertit cette réponse en `Adventure` : il retire les champs de langue et **ajoute les identifiants des choix** (`<sceneId>-choice-<n>`), que le modèle n'a pas à inventer.
+- **Instructions** (`adventurePrompt.ts`, en anglais) : les règles R1 à R12 reformulées pour le modèle, écrire dans la langue de l'idée, renseigner honnêtement les deux champs de langue, ne pas utiliser les caractères d'Ink. L'idée est envoyée comme message de l'utilisateur, séparée des instructions.
+
+#### 15.2.4 Règles et validation
+
+```ts
+type RuleId = "R1" | "R2" | ... | "R13";
+
+interface ValidationIssue {
+  readonly ruleId: RuleId;
+  readonly sceneId?: string;   // scène concernée, pour le signalement en F5
+  readonly choiceId?: string;
+}
+
+interface ValidationRule {
+  readonly id: RuleId;
+  check(adventure: Adventure): readonly ValidationIssue[];
+}
+
+class AdventureValidator {
+  constructor(private readonly rules: readonly ValidationRule[]) {}
+  validate(adventure: Adventure): readonly ValidationIssue[];   // vide = valide
+}
+```
+
+| Règle | Classe | Vérifie |
+|---|---|---|
+| — | `SceneReferencesRule` | Identifiants de scène uniques ; la scène de départ et chaque cible de choix existent. Appliquée en premier : sans elle, les autres règles ne peuvent pas parcourir l'aventure |
+| R1 | `SceneCountRule` | 4 à 6 scènes, fins comprises |
+| R2 | `EndingCountRule` | Exactement 2 fins |
+| R3 | `ChoiceCountRule` | 2 ou 3 choix par scène non finale |
+| R4 | `BothEndingsSceneRule` | Une scène qui mène aux deux fins n'a que ces 2 choix |
+| R7 | `DistinctTargetsRule` | Les choix d'une scène mènent à des scènes différentes |
+| R8 | `NoCycleRule` | Aucune boucle (via `AdventureGraph`) |
+| R9 | `ReachabilityRule` | La scène de départ n'est pas une fin ; toutes les scènes sont atteignables depuis elle |
+| R10 | `EndingChoicesRule` | Une fin n'a aucun choix |
+| R11 | `NonEmptyTextsRule` | Titre de l'aventure, titres et textes des scènes, textes des choix non vides (après retrait des espaces) |
+
+- **R5 et R6** sont des permissions (« peut ») : rien à refuser, elles découlent de R3 et R7.
+- **R12** (caractères d'Ink) **n'est pas appliquée en F2** : une aventure qui contient un caractère interdit est affichée, comme le demandent les spécifications. La règle sera écrite en F4/F5 avec le signalement du champ.
+- **R13** (langue) n'est pas une règle sur l'aventure : `AdventureGenerationService` compare `ideaLanguage` et `adventureLanguage` renvoyées par le modèle (D2).
+- Si `SceneReferencesRule` trouve un problème, le validateur s'arrête là ; sinon il applique toutes les règles et renvoie tous les problèmes (utile pour F5 et F8).
+
+`AdventureGraph` (construit à partir d'une `Adventure`) : `reachableFrom(sceneId): ReadonlySet<string>` et `hasCycle(): boolean` (parcours en profondeur avec trois états : non visité, en cours, terminé).
+
+#### 15.2.5 Générateur, erreurs et assemblage
+
+```ts
+type GeneratorOutcome =
+  | { readonly ok: true; readonly adventure: Adventure;
+      readonly ideaLanguage: Language; readonly adventureLanguage: Language }
+  | { readonly ok: false; readonly error: GenerationErrorCode };
+
+interface AdventureGenerator {
+  generate(idea: string): Promise<GeneratorOutcome>;
+}
+```
+
+**`OpenAiAdventureGenerator`** (constructeur : client OpenAI, nom du modèle)
+- Un seul appel `client.responses.parse(...)` ; client créé avec `maxRetries: 0` (aucune nouvelle tentative automatique, conformément à F2) et un délai maximal de **60 secondes**.
+- Réponse refusée par le modèle (`refusal`) → `REFUSED` ; réponse absente ou non conforme au schéma → `INVALID_ADVENTURE`.
+- Toute exception passe par `GenerationErrorMapper` :
+
+| Erreur OpenAI | Code |
+|---|---|
+| `AuthenticationError` (401) | `INVALID_API_KEY` |
+| `RateLimitError` (429) avec le code `insufficient_quota` | `QUOTA_EXCEEDED` |
+| `RateLimitError` (429), autre cas | `RATE_LIMITED` |
+| `APIConnectionError`, `APIConnectionTimeoutError`, `InternalServerError` (5xx) | `NETWORK_ERROR` |
+| `ContentFilterFinishReasonError` | `REFUSED` |
+| `LengthFinishReasonError` (réponse coupée) ou erreur de lecture de la réponse (JSON, schéma) | `INVALID_ADVENTURE` |
+| Toute autre erreur | `UNKNOWN_ERROR`, détail journalisé côté serveur uniquement |
+
+**`MissingApiKeyGenerator`** : renvoie toujours `MISSING_API_KEY` sans appel réseau. Évite de disperser des tests « la clé existe-t-elle ? » dans le code.
+
+**`AdventureGenerationService`** (constructeur : `IdeaValidator`, `AdventureGenerator`, `AdventureValidator`)
+`generate(idea): Promise<GenerationResult>` : valide l'idée (sinon `INVALID_IDEA`, **sans appel au générateur**), envoie l'idée nettoyée, compare les langues, applique les règles. Toute exception imprévue → `UNKNOWN_ERROR`.
+
+**`lib/server/composition.ts`** : `createAdventureGenerationService()` lit `OPENAI_API_KEY` et `OPENAI_MODEL` **à chaque appel** (jamais au chargement du module, § 9). Clé vide → `MissingApiKeyGenerator`. Modèle par défaut : **`gpt-5.4-mini`** (rapide, peu coûteux, sorties structurées) ; modifiable dans `.env.local` sans toucher au code (D3). `.env.example` documente `OPENAI_MODEL`.
+
+**`app/actions/generate-adventure.ts`** (`'use server'`) : `generateAdventure(idea: string): Promise<GenerationResult>`. Vérifie que `idea` est bien une chaîne (point d'entrée public), puis appelle le service.
+
+#### 15.2.6 Interface
+
+**`useAdventureGeneration`** (*hook*) s'appuie sur `useActionState`, recommandé par la documentation Next.js pour les Server Actions :
+- renvoie `{ adventure, error, isGenerating, generate(idea) }` ;
+- `isGenerating` est vrai pendant l'appel ; une nouvelle génération réussie remplace l'aventure ; un échec **conserve l'aventure précédente** et affiche l'erreur.
+
+**`IdeaForm`** reçoit une nouvelle propriété `isSubmitting` : bouton désactivé et libellé « Génération en cours… » pendant l'attente. Le champ reste modifiable et l'idée n'est jamais effacée. Double clic : le bouton est désactivé dès le premier clic, et `useActionState` traite les appels l'un après l'autre.
+
+**`GenerationStatus`** : sous le formulaire, indicateur animé pendant la génération (`role="status"`, annoncé par les lecteurs d'écran), ou message d'erreur (`role="alert"`).
+
+**`generationErrorMessages`** : un message distinct par code.
+
+| Code | Message |
+|---|---|
+| `INVALID_IDEA` | Votre idée est vide ou dépasse 1 000 caractères. |
+| `MISSING_API_KEY` | Aucune clé d'API OpenAI n'est configurée. Ajoutez `OPENAI_API_KEY` dans le fichier `.env.local`, puis redémarrez l'application. |
+| `INVALID_API_KEY` | La clé d'API OpenAI est refusée. Vérifiez `OPENAI_API_KEY` dans le fichier `.env.local`, puis redémarrez l'application. |
+| `NETWORK_ERROR` | Le service OpenAI est injoignable ou n'a pas répondu à temps. Réessayez dans un instant. |
+| `RATE_LIMITED` | Trop de demandes envoyées en peu de temps. Patientez quelques secondes, puis réessayez. |
+| `QUOTA_EXCEEDED` | Le crédit du compte OpenAI est épuisé. Vérifiez la facturation du compte. |
+| `REFUSED` | Le modèle a refusé de traiter cette idée. Reformulez-la. |
+| `INVALID_ADVENTURE` | L'aventure générée ne respecte pas les règles. Reformulez ou précisez votre idée, puis réessayez. |
+| `UNKNOWN_ERROR` | Une erreur inattendue est survenue. Réessayez. |
+
+**Régénération** : Générer reste disponible quand une aventure est affichée. La confirmation avant de remplacer une aventure **modifiée** sera ajoutée en F4, quand la modification des textes existera : en F2, rien ne peut encore être modifié.
+
+#### 15.2.7 Affichage provisoire de l'aventure
+
+Le graphe n'arrive qu'en F3. Pour que tu puisses vérifier F2 (langue, nombre de scènes, cibles des choix), F2 affiche un **plan en lecture seule** sous le formulaire : titre de l'aventure, puis chaque scène (titre, mention « Départ » ou « Fin », texte, et choix avec le titre de la scène cible). Le composant `AdventureOutline` sera **retiré en F3**, remplacé par le graphe.
+
+#### 15.2.8 Tests
+
+Aucun test n'appelle OpenAI. Aventure d'exemple figée `tests/fixtures/sample-adventure.ts` (5 scènes dont 2 fins, conforme à toutes les règles) ; `FakeAdventureGenerator` renvoie un résultat choisi par le test et compte ses appels.
+
+| Fichier | Cas principaux |
+|---|---|
+| `AdventureSchema.test.ts` | L'aventure d'exemple est acceptée ; un champ manquant est refusé |
+| `AdventureGraph.test.ts` | Scènes atteignables ; boucle détectée ; aucune boucle dans l'exemple |
+| `rules/*.test.ts` | Pour chaque règle : l'exemple passe, une aventure modifiée pour la violer est signalée avec la bonne scène |
+| `AdventureValidator.test.ts` | Plusieurs problèmes regroupés ; arrêt après une référence inconnue |
+| `GeneratedAdventureMapper.test.ts` | Identifiants de choix ajoutés ; champs de langue retirés |
+| `GenerationErrorMapper.test.ts` | Chaque erreur OpenAI donne le bon code (erreurs construites avec les classes de la bibliothèque) |
+| `AdventureGenerationService.test.ts` | Idée vide → `INVALID_IDEA` et générateur jamais appelé ; idée nettoyée transmise ; erreur du générateur transmise ; langues différentes → `INVALID_ADVENTURE` ; règle violée → `INVALID_ADVENTURE` ; caractère d'Ink dans un texte → aventure acceptée (R12 hors F2) ; exception → `UNKNOWN_ERROR` |
+
+**Test fonctionnel à faire de ton côté** (clé renseignée dans `.env.local`, `npm run dev`) :
+1. Idée en français → aventure en français ; idée en anglais → aventure en anglais. Le plan affiché respecte les règles (4 à 6 scènes, 2 fins…).
+2. Pendant la génération : indicateur visible, bouton désactivé ; un double clic n'envoie qu'une requête (onglet Réseau des outils de développement, facultatif).
+3. Régénérer : la nouvelle aventure remplace l'ancienne.
+4. Vider `OPENAI_API_KEY`, redémarrer, générer : message de clé absente. Mettre une fausse clé : message de clé refusée. Remettre la vraie clé.
+5. Couper le Wi-Fi puis générer : message réseau, idée conservée.
+
+Les cas quota, limite de débit, refus et aventure hors règles sont difficiles à provoquer à la main : ils sont couverts par les tests automatiques.
+
+#### 15.2.9 Commits prévus
+
+1. `docs: specify F2 technical design`
+2. `feat(adventure): add adventure model and schema`
+3. `test: add sample adventure fixture`
+4. `feat(adventure): add AdventureGraph`
+5. `feat(adventure): add validation rules and AdventureValidator`
+6. `test(adventure): cover graph and validation rules`
+7. `feat(generation): add generation result and service`
+8. `test(generation): cover AdventureGenerationService with a fake generator`
+9. `feat(generation): add OpenAI adventure generator`
+10. `test(generation): cover OpenAI error mapping`
+11. `feat(generation): add generateAdventure server action`
+12. `feat(generation): show generation status and errors`
+13. `feat(adventure): add temporary adventure outline`
+14. `docs: document OPENAI_MODEL in .env.example`
