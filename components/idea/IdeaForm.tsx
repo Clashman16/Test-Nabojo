@@ -10,13 +10,16 @@ const DEFAULT_VALIDATOR = new IdeaValidator();
 type IdeaFormProps = {
   /** Called with the normalized idea when the author clicks Generate. */
   onSubmit: (idea: string) => void;
+  /** True while the idea is being processed: the Generate button is disabled. */
+  isSubmitting?: boolean;
   /** Validation rules; the default instance allows 1,000 characters. */
   validator?: IdeaValidator;
 };
 
-/** Multi-line idea input with a character counter and the Generate button (F1). */
+/** Multi-line idea input with a character counter and the Generate button (F1, F2). */
 export function IdeaForm({
   onSubmit,
+  isSubmitting = false,
   validator = DEFAULT_VALIDATOR,
 }: IdeaFormProps) {
   const [idea, setIdea] = useState("");
@@ -33,7 +36,7 @@ export function IdeaForm({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     // Prevents the browser from reloading the page
     event.preventDefault();
-    if (validation.isValid) {
+    if (validation.isValid && !isSubmitting) {
       onSubmit(validator.normalize(idea));
     }
   };
@@ -67,9 +70,9 @@ export function IdeaForm({
       <button
         type="submit"
         className={styles.submit}
-        disabled={!validation.isValid}
+        disabled={!validation.isValid || isSubmitting}
       >
-        Générer
+        {isSubmitting ? "Génération en cours…" : "Générer"}
       </button>
     </form>
   );
