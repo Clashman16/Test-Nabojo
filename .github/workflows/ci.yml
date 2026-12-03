@@ -1,32 +1,56 @@
 name: CI
 
+# Vérifie chaque Pull Request vers main, puis main après chaque merge.
+# Aucun déploiement, aucun secret : les tests utilisent un faux LLM.
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
 
+# Jeton GitHub en lecture seule (moindre privilège)
 permissions:
   contents: read
 
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
+# Un nouveau push sur une PR annule l'exécution précédente devenue inutile.
+# Sur main, chaque exécution va jusqu'au bout.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-      - uses: actions/setup-node@v5
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  verify:
+    # Nom du check à exiger dans la règle de protection de main
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Récupération du code
+        uses: actions/checkout@v6
+
+      - name: Installation de Node.js 24
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
 
-      # Installation reproductible à partir de package-lock.json
-      - run: npm ci
+      # Installe exactement les versions de package-lock.json
+      - name: Installation des dépendances verrouillées
+        run: npm ci
 
-      - name: Vérification des types
-        run: npm run typecheck
-
-      - name: Lint
+      - name: Qualité du code (ESLint)
         run: npm run lint
 
-      # Aucun secret ici : les tests utilisent un faux LLM
-      - name: Tests
+      - name: Cohérence des types
+        run: npm run typecheck
+
+      # Retirer --passWithNoTests (package.json) dès le premier test écrit
+      - name: Tests automatisés
         run: npm test
+
+      - name: Compilation de l'application
+        run: npm run build
