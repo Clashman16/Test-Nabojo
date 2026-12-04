@@ -78,6 +78,7 @@ Ces règles sont imposées à la génération (F2), vérifiées en continu (F5) 
 | R11 | L'aventure a un titre ; chaque scène a un titre et un texte ; chaque choix a un texte ; aucun n'est vide |
 | R12 | Aucun texte ne contient de caractère spécial d'Ink (tableau ci-dessous) |
 | R13 | L'aventure est rédigée dans la langue de l'idée (français ou anglais) |
+| R14 | Chaque texte respecte sa longueur : titre de l'aventure 50 caractères, titre de scène 28 caractères sur 1 ligne, texte de scène 160 caractères sur 5 lignes au plus, texte de choix 45 caractères sur 1 ligne |
 
 **Caractères interdits (R12)** : seuls ceux qui ont un sens en Ink à leur position.
 
