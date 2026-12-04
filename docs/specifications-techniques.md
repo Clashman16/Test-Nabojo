@@ -1123,3 +1123,75 @@ components/editor/
 6. `feat(graph): make titles and texts editable in the graph`
 7. `fix(graph): read the texts from the editor so typing keeps the focus`
 8. `feat(idea): refine from the edited adventure and confirm a new one`
+
+### 15.7 F5 Vérification des règles et de l'accessibilité
+
+Issue [#19](https://github.com/Clashman16/Test-Nabojo/issues/19), branche `feature/f5-rule-check`.
+
+#### 15.7.1 Vue d'ensemble
+
+```
+useAdventureEditor ── aventure modifiée
+        │
+        ▼
+AdventureChecker.check(adventure) ── AdventureValidator (références, R1 à R12)     lib/adventure, logique pure
+        │  AdventureReport : scènes, fins, état de chaque règle, problèmes par scène
+        ▼
+RuleBanner (bandeau en bas du graphe)      SceneNode (carte entourée si un problème la concerne)
+```
+
+- Le rapport est recalculé à chaque modification de texte (quelques scènes : le calcul est immédiat).
+- Le même `AdventureChecker` servira aux tests automatisés de F8.
+
+#### 15.7.2 Fichiers
+
+```
+lib/adventure/rules/InkSafeTextsRule.ts     R12 sur toute l'aventure (réutilise InkSafeTextRule de F4)
+lib/adventure/AdventureReport.ts            Types : RuleStatus, RuleReport, AdventureReport
+lib/adventure/AdventureChecker.ts           Aventure → rapport (compte, état des règles, problèmes par scène)
+lib/adventure/createAdventureChecker.ts     Toutes les règles affichées dans le bandeau
+lib/adventure/AdventureChecker.test.ts
+components/rules/RuleBanner.tsx (+ .module.css)   Bandeau et détail des règles
+components/rules/ruleDescriptions.ts              Phrase courte de chaque règle, en français
+```
+
+#### 15.7.3 Rapport
+
+- **Règles affichées**, dans l'ordre : « références » (chaque choix mène à une scène existante, la scène de départ existe), R1 à R12.
+- **`RuleStatus`** : `passed`, `failed`, ou `skipped` quand les références sont cassées (le validateur s'arrête alors, voir 15.2).
+- **R5 et R6** sont des **autorisations** (« peut avoir », « plusieurs scènes peuvent ») : rien à vérifier. Elles sont listées avec l'état `allowed`.
+- **R13** (langue) n'est pas dans le bandeau : elle est vérifiée par le serveur à la génération, et la spécification fonctionnelle demande R1 à R12.
+- **`AdventureReport`** : `sceneCount`, `endingCount`, `rules` (identifiant, état, problèmes), `failedRuleIds`, `issuesByScene` (identifiants de règles par scène, hors R11 et R12, déjà signalées sur les champs), `isValid`.
+- **R12 n'est toujours pas exigée à la génération** (choix de F2) : une aventure générée avec un caractère interdit est affichée, le bandeau est alors en erreur.
+
+#### 15.7.4 Interface
+
+- **Bandeau** (`Panel` React Flow en bas au centre, `role="status"`) :
+  - conforme (vert) : « 5 scènes · 2 fins · ✓ Toutes les règles sont respectées » ;
+  - en erreur (rouge) : « 5 scènes · 2 fins · ✗ 2 règles non respectées : R11, R12 » ;
+  - bouton **Détails** / **Masquer le détail** (`aria-expanded`) : liste de toutes les règles, avec ✓ (respectée), ✗ (non respectée), « autorisation » ou « non vérifiée » et une phrase courte.
+- **Cartes** : une scène concernée par un problème de structure a un contour rouge et une ligne « ⚠ R9 : scène inatteignable depuis le départ » (une ligne par règle). Les problèmes sans scène précise (boucle, nombre de scènes…) n'apparaissent que dans le bandeau.
+- **Cadrage** : la marge du bas de `fitView` passe à 96 px pour que le bandeau ne cache pas les fins.
+- **Éditeur** : `useAdventureEditor` expose `report`. `isValid` remplace `hasTextErrors` pour Jouer et Exporter (F6, F7). **Affiner l'aventure** reste bloqué par les seules erreurs de texte, puisque le serveur exige R1 à R11 de la base.
+
+#### 15.7.5 Tests
+
+| Fichier | Cas principaux |
+|---|---|
+| `rules.test.ts` | `InkSafeTextsRule` : aventure d'exemple acceptée ; caractère interdit dans le titre, une scène ou un choix signalé avec la scène et le choix |
+| `AdventureChecker.test.ts` | Aventure d'exemple : 5 scènes, 2 fins, toutes les règles respectées, R5 et R6 en autorisation ; texte vide → R11 en échec ; caractère interdit → R12 en échec ; scène inatteignable → R9 sur la carte ; référence cassée → les autres règles non vérifiées ; problèmes de texte absents des problèmes par scène |
+
+**Test fonctionnel à faire de ton côté** :
+1. Générer : le bandeau indique le nombre de scènes et de fins, et « Toutes les règles sont respectées ».
+2. **Détails** : chaque règle est listée avec son état.
+3. Vider un texte : le bandeau passe au rouge avec R11 ; le corriger : il redevient vert, sans autre action.
+4. Saisir `#` dans un texte : R12 en erreur ; l'enlever : retour au vert.
+5. Le bandeau ne cache pas les fins après le cadrage.
+
+#### 15.7.6 Commits prévus
+
+1. `docs: specify F5 technical design`
+2. `feat(adventure): add R12 rule and adventure checker`
+3. `test(adventure): cover the adventure report`
+4. `feat(editor): expose the rule report`
+5. `feat(graph): add the rule banner and flag scene cards`
