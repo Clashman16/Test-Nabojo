@@ -1453,3 +1453,61 @@ Issue [#27](https://github.com/Clashman16/Test-Nabojo/issues/27), branche `featu
 2. `feat(browser): add LeaveGuard`
 3. `test(browser): cover LeaveGuard`
 4. `feat: warn before leaving with an adventure shown`
+
+### 15.12 Bug P2: interface language, button icons and text limits
+
+Issue [#29](https://github.com/Clashman16/Test-Nabojo/issues/29), branch `bugfix/p2-interface-language-icons-limits`.
+
+#### 15.12.1 Interface language
+
+- No translation library. `lib/i18n/Messages.ts` declares every text of the interface; `lib/i18n/translations/fr.ts` and `en.ts` implement it (the folder is not named `messages`: Windows ignores case, it would clash with `Messages.ts`): a missing text is a type error. Texts with values (counts, characters) are functions.
+- `LocaleStore` (`lib/i18n/LocaleStore.ts`) keeps the chosen language in the browser (`localStorage`) and notifies its subscribers. Only the language is kept, never the adventure.
+- `I18nProvider` (`components/i18n/I18nContext.tsx`) reads the store with `useSyncExternalStore`: the server and the first render use French, then the stored language. It updates `<html lang>` and the page title. `useI18n()` gives a component the messages and the language.
+- `LanguageSelect`: a `<select>` (Français / English) next to the panel toggle button; hidden when the panel is folded. To fit both in the narrowest panel (320 px), the toggle shows a short word (Masquer / Afficher); its full name stays for screen readers (`aria-label`).
+- Translated: every text of the interface, the labels of the React Flow controls (`ariaLabelConfig`), numbers (`1 000` / `1,000`). Not translated: the texts generated or typed by the author, and the technical messages of Ink.
+
+#### 15.12.2 Icons
+
+- [Lucide](https://lucide.dev) (`lucide-react`): one line style, ISC licence (some icons MIT, from Feather), credited in `docs/CREDITS.md`.
+- Every button shows an icon before its text; icons are hidden from screen readers (`aria-hidden`).
+
+| Element | Icon |
+|---|---|
+| Generate / Refine / New adventure | `Sparkles` / `WandSparkles` / `FilePlus` |
+| Hide / Show panel | `PanelLeftClose` / `PanelLeftOpen` |
+| Rule details / Hide details | `ChevronDown` / `ChevronUp` |
+| Play / Export / Download / Cancel | `Play` / `FileDown` / `Download` / `X` |
+| Previous / Restart / Quit | `ArrowLeft` / `RotateCcw` / `LogOut` |
+| Language | `Languages` |
+| Start / Ending banners | `Play` / `Flag` |
+| Rule passed / failed / allowed / not checked | `Check` / `X` / `Info` / `CircleDashed` |
+| Problem of a scene | `TriangleExclamationPoint` |
+
+#### 15.12.3 Rules shown without their number
+
+- The banner, its details, the scene cards and the export errors show the description of a rule only. Rule identifiers stay in the code and the specifications.
+
+#### 15.12.4 Text limits (R14)
+
+| Field | Characters | Lines |
+|---|---|---|
+| Adventure title | 50 | 1 |
+| Scene title | 28 | 1 (the field shows 1 line) |
+| Scene text | 160 | 5 |
+| Choice text | 45 | 1 (shown on 2 lines in its label) |
+
+- Values calibrated on the width of the fields (Arial, 280 px cards, 180 px labels). Scene cards are 216 px high (instead of 200) so that 5 lines of text fit. `TEXT_LIMITS` (`lib/adventure/text/textLimits.ts`) holds them.
+- `TextLengthRule` (text rule): `tooLong` (characters) or `tooManyLines` (line breaks). Checked after the empty and Ink rules; the message is shown under the field.
+- `TextLengthsRule` (R14, adventure rule) blocks Play and Export like R11 and R12. `InkSafeTextsRule` and `TextLengthsRule` share `FieldTextsRule`, which applies a text rule to every field.
+- Generation: the prompt gives the limits with a margin; the generation validator checks R14, so a generated adventure with a too long text is refused (`INVALID_ADVENTURE`).
+- Fields: `maxLength` stops typing at the limit; Enter does nothing in a one-line field.
+
+#### 15.12.5 Tests
+
+| File | Main cases |
+|---|---|
+| `textRules.test.ts` | Limit reached is accepted, one character more is `tooLong`; line breaks in a title or a choice, a sixth line in a scene text |
+| `rules.test.ts` | R14 located on the scene or choice |
+| `adventurePrompt.test.ts` | The prompt states every limit |
+| `translations.test.ts` | Every text of both languages is filled, the same texts exist in both, every text is translated, numbers are formatted per language |
+| `LocaleStore.test.ts` | French by default and on the server, stored choice read back, unknown value ignored, subscribers notified, choice kept when the storage is refused |
