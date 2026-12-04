@@ -1,0 +1,131 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #d1d5db;
+}
+
+.heading {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.primary {
+  padding: 0.6rem 1.5rem;
+  border: none;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  color: #ffffff;
+  background: #1f5fbf;
+  cursor: pointer;
+}
+
+.primary:disabled {
+  background: #9e9e9e;
+  cursor: not-allowed;
+}
+
+.secondary {
+  padding: 0.6rem 1.5rem;
+  border: 2px solid #1f5fbf;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  color: #1f5fbf;
+  background: transparent;
+  cursor: pointer;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.field:focus-visible {
+  outline: 2px solid #1f5fbf;
+  outline-offset: 2px;
+}
+
+.error {
+  margin: 0;
+  color: #c62828;
+  font-size: 0.875rem;
+}
+
+/* The dialog is drawn above everything, in the middle of the window */
+.dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  /* The global reset removes the margins that centre a dialog */
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  color: #111827;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.dialog::backdrop {
+  background: rgba(17, 24, 39, 0.45);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.5rem;
+}
+
+.dialogTitle {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.field {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #8a8a8a;
+  border-radius: 6px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+
+.field[aria-invalid="true"] {
+  border: 2px solid #c62828;
+}
+
+.hint {
+  margin: 0;
+  color: #6b6b6b;
+  font-size: 0.875rem;
+}
+
+.failure {
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: #fef2f2;
+}
+
+/* Compiler errors can be long: the list scrolls */
+.errorList {
+  max-height: 12rem;
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  overflow-y: auto;
+  color: #991b1b;
+  font-size: 0.875rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
