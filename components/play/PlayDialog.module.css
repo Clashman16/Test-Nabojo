@@ -121,24 +121,29 @@
 .control,
 .quit {
   padding: 0.6rem 1.25rem;
-  border: 2px solid #4b5563;
+  border: 2px solid #1f5fbf;
   border-radius: 6px;
-  background: #ffffff;
-  color: #374151;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
+/* Same colour as the main buttons of the side panel (Affiner l'aventure) */
+.control {
+  background: #1f5fbf;
+  color: #ffffff;
+}
+
+/* Disabled: grey, like a disabled main button, so the two states cannot be confused */
 .control:disabled {
-  border-color: #d1d5db;
-  color: #9ca3af;
+  border-color: #9e9e9e;
+  background: #9e9e9e;
   cursor: not-allowed;
 }
 
 .quit {
   margin-left: auto;
-  border-color: #1f5fbf;
+  background: #ffffff;
   color: #1f5fbf;
 }
 
