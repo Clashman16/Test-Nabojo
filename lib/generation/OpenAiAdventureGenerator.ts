@@ -44,6 +44,7 @@ export class OpenAiAdventureGenerator implements AdventureGenerator {
 
       const generated = response.output_parsed;
       if (generated === null) {
+        console.warn("OpenAI returned no parsable adventure");
         return { ok: false, error: "INVALID_ADVENTURE" };
       }
       return {
@@ -54,8 +55,8 @@ export class OpenAiAdventureGenerator implements AdventureGenerator {
       };
     } catch (error) {
       const code = this.errorMapper.toErrorCode(error);
-      if (code === "UNKNOWN_ERROR") {
-        console.error("Unexpected OpenAI error", error);
+      if (code === "UNKNOWN_ERROR" || code === "INVALID_ADVENTURE") {
+        console.error(`OpenAI generation failed (${code})`, error);
       }
       return { ok: false, error: code };
     }
