@@ -9,7 +9,7 @@ labels: Feature
 
 <!-- What the author can do, taken from the functional specifications. -->
 
-Reference: [functional specifications, F<n>](https://github.com/Clashman16/Test-Nabojo/blob/main/docs/specifications-fonctionnelles.md)
+Reference: [functional specifications, F<n>](https://github.com/Clashman16/Test-Nabojo/blob/main/docs/functional-specifications.md)
 
 ## In scope
 
