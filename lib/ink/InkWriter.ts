@@ -21,7 +21,7 @@ const toLines = (text: string): string[] =>
     .map((line) => line.trim());
 
 /**
- * Writes an adventure as an Ink story (technical specifications, section 7):
+ * Writes an adventure as an Ink story (technical specifications, section 11):
  * one knot per scene, one choice per line diverting to its target, `-> END` for an ending.
  * Knot names are generated from the order of the scenes, never from the texts.
  */
