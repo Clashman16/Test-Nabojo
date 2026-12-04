@@ -179,6 +179,9 @@ Le graphe montre la structure de l'aventure : scènes, choix et fins.
 - Disposition calculée automatiquement.
 - Zoom et déplacement de la vue entière autorisés.
 - Les textes affichés sont éditables (F4).
+- **Le graphe occupe toute la page**, pour que ses textes soient lisibles sans trop zoomer. Le titre de l'application, la consigne, le champ d'idée, les boutons de génération et les messages sont dans un **panneau superposé** au graphe.
+- Un bouton unique **Masquer le panneau** / **Afficher le panneau** cache ou montre ce panneau ; son libellé suit l'état du panneau.
+- Sans graphe, le panneau est toujours visible et ce bouton est inactif (grisé).
 
 **Ne fait pas**
 - Pas de déplacement des cartes ni des flèches.
@@ -190,6 +193,9 @@ Le graphe montre la structure de l'aventure : scènes, choix et fins.
 - Chaque texte de choix est affiché sur sa flèche.
 - Départ et fins sont reconnaissables sans lire les textes.
 - Aucune carte ni flèche ne peut être déplacée ; zoomer et déplacer la vue ne modifie pas la disposition.
+- Le graphe remplit la fenêtre sans faire défiler la page ; le panneau d'idée est par-dessus.
+- Masquer le panneau découvre tout le graphe, Afficher le panneau le fait revenir avec l'idée intacte ; le libellé du bouton change à chaque clic.
+- Avant la première aventure, le panneau est visible et le bouton est inactif.
 
 ---
 

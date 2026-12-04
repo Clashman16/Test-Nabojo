@@ -923,3 +923,69 @@ Nouvelle aventure  ──► generateAdventure(idée)                      comme
 3. `feat(generation): send the current adventure to the model when refining`
 4. `test(generation): cover refinement requests and prompt input`
 5. `feat(idea): add refine and new adventure buttons`
+
+### 15.5 Correctif : graphe en pleine page et panneau superposé
+
+Issue [#14](https://github.com/Clashman16/Test-Nabojo/issues/14) (Bug P1), branche `fix/full-page-graph-overlay`. Modifie F3.
+
+#### 15.5.1 Disposition
+
+```
+┌──────────────────────────────────────────── fenêtre ──┐
+│ ┌─ panneau ────────────┐   Titre de l'aventure  [Masquer le panneau] │
+│ │ Mini-aventure à choix│                                              │
+│ │ consigne             │          graphe en pleine page               │
+│ │ [idée          ]     │        (fond de toute la fenêtre)            │
+│ │ [Affiner] [Nouvelle] │                                              │
+│ │ statut / erreur      │                                              │
+│ └──────────────────────┘                                              │
+│ [+][−][⛶]                                              React Flow    │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+- **Graphe** : calque qui remplit toute la fenêtre (`position: fixed; inset: 0`), sans défilement de la page. Sans aventure, ce calque est un fond vide.
+- **Titre de l'aventure** : bandeau en haut au centre, posé sur le graphe avec le composant `Panel` de React Flow.
+- **Panneau** : carte en haut à gauche (largeur maximale 30 rem, fond opaque, ombre), qui défile elle-même si la fenêtre est basse. Il contient le titre de l'application, la consigne, `IdeaForm` et `GenerationStatus`.
+- **Bouton Masquer / Afficher** : en haut à droite, toujours visible, même panneau masqué. `aria-expanded` et `aria-controls` annoncent l'état aux lecteurs d'écran.
+- **Boutons de zoom** : en bas à gauche, sous le panneau.
+
+Le panneau masqué reste monté (attribut `hidden`) : l'idée saisie n'est pas perdue.
+
+#### 15.5.2 Composants
+
+```
+app/page.tsx                      Passe le titre et la consigne (rendus côté serveur) à AdventureStudio
+components/AdventureStudio.tsx    Assemble le calque du graphe, le panneau et le bouton
+components/layout/
+  OverlayPanel.tsx (+ .module.css)    Panneau superposé
+  OverlayToggle.tsx (+ .module.css)   Bouton Masquer / Afficher le panneau
+hooks/useOverlayVisibility.ts     État du panneau
+lib/layout/overlayVisibility.ts   Règle pure : visible et bouton actif selon la présence d'une aventure
+components/graph/AdventureGraphView   Remplit son conteneur ; titre dans un Panel React Flow
+```
+
+**`overlayVisibility(hasAdventure, isHiddenByAuthor)`** renvoie `{ isVisible, canToggle }` :
+- sans aventure : visible, bouton inactif (le choix de l'auteur est ignoré) ;
+- avec une aventure : visible sauf si l'auteur l'a masqué, bouton actif.
+
+**`useOverlayVisibility(hasAdventure)`** garde `isHiddenByAuthor` et expose `toggle()`.
+
+#### 15.5.3 Tests
+
+| Fichier | Cas principaux |
+|---|---|
+| `overlayVisibility.test.ts` | Sans aventure : visible et bouton inactif, même si l'auteur avait masqué ; avec aventure : visible et bouton actif ; masqué par l'auteur : caché et bouton actif |
+
+**Test fonctionnel à faire de ton côté** :
+1. Page vide : le panneau est visible, le bouton « Masquer le panneau » est grisé.
+2. Générer : le graphe remplit la fenêtre derrière le panneau, ses textes sont lisibles sans zoomer.
+3. Masquer le panneau : tout le graphe est visible, le bouton devient « Afficher le panneau ». L'afficher : l'idée est toujours là.
+4. Fenêtre réduite en hauteur : le panneau défile, la page non.
+
+#### 15.5.4 Commits prévus
+
+1. `docs: specify the full-page graph with an overlay panel`
+2. `feat(layout): add overlay visibility rule and hook`
+3. `test(layout): cover overlay visibility`
+4. `feat(layout): add OverlayPanel and OverlayToggle`
+5. `feat(graph): show the graph full page behind the overlay panel`
