@@ -1001,3 +1001,123 @@ components/graph/AdventureGraphView   Remplit son conteneur ; titre dans un Pane
 10. `docs: specify the folding side panel`
 11. `feat(layout): fold the side panel into a strip and cap its width`
 12. `test(layout): cover folding and width rules`
+
+### 15.6 F4 Édition des textes
+
+Issue [#17](https://github.com/Clashman16/Test-Nabojo/issues/17), branche `feature/f4-text-editing`.
+
+#### 15.6.1 Vue d'ensemble
+
+```
+useAdventureGeneration ──► aventure générée
+                              │
+                              ▼
+useAdventureEditor ── adventureReducer (load, editText)      lib/editor, logique pure
+   │  aventure modifiée, aventure chargée, erreurs par champ
+   │                     ▲
+   │        AdventureTextChecker ── TextRule[]                lib/adventure/text, logique pure
+   ▼                       NonEmptyTextRule (R11), InkSafeTextRule (R12)
+AdventureGraphView ── AdventureEditingContext ──► SceneNode, ChoiceEdge, titre
+                                                     └─ EditableText (champ + message d'erreur)
+```
+
+- La **structure** (scènes, choix, cibles) n'est jamais modifiée : la seule action d'édition, `editText`, remplace un texte. La disposition du graphe est calculée à partir de l'**aventure chargée** (une fois par génération) ; les textes affichés viennent de l'**aventure modifiée**.
+- Les règles de texte vérifient un texte isolé et renvoient la position du caractère fautif. Elles servent ici au signalement sur le champ ; F5 les réutilisera pour le bandeau.
+
+#### 15.6.2 Fichiers
+
+```
+lib/adventure/text/
+  TextField.ts               TextFieldRef (quel champ), textFieldKey, TextFieldKind
+  TextIssue.ts               Problème d'un texte : vide, ou séquence interdite (ligne, colonne)
+  TextRule.ts                Interface : check(text, kind) → TextIssue | null
+  NonEmptyTextRule.ts        R11 : texte vide ou seulement des espaces
+  InkSafeTextRule.ts         R12 : première séquence interdite d'Ink et sa position
+  AdventureTextFields.ts     Liste des champs d'une aventure (titre, scènes, choix)
+  AdventureTextChecker.ts    Applique les règles à chaque champ → erreurs par clé de champ
+  *.test.ts
+lib/editor/
+  adventureReducer.ts        État : aventure chargée, aventure modifiée ; actions load et editText
+  adventureReducer.test.ts
+hooks/useAdventureEditor.ts  Charge chaque aventure générée, expose textes, erreurs et editText
+components/editor/
+  EditableText.tsx (+ .module.css)   Champ multiligne avec son message d'erreur
+  textIssueMessages.ts               Messages en français des erreurs de texte
+  AdventureEditingContext.ts         Fournit erreurs et editText aux cartes et étiquettes
+  confirmDiscardEdits.ts             Confirmation avant de remplacer une aventure modifiée
+```
+
+#### 15.6.3 Règles de texte
+
+- **`TextFieldRef`** désigne un champ : `{ kind: "adventureTitle" }`, `{ kind: "sceneTitle", sceneId }`, `{ kind: "sceneText", sceneId }`, `{ kind: "choiceText", sceneId, choiceId }`. `textFieldKey(ref)` en fait une clé texte stable (ex. `choiceText:scene_1:scene_1-choice-2`).
+- **`TextIssue`** : `{ kind: "empty" }` ou `{ kind: "forbidden", sequence, line, column }` (ligne et colonne comptées à partir de 1).
+- **`NonEmptyTextRule`** : vide, ou seulement des espaces et retours à la ligne.
+- **`InkSafeTextRule`** : parcourt le texte et renvoie la **première** séquence interdite (tableau R12) :
+  - n'importe où : `->` `<-` `<>` `//` `/*` `#` `{` `}` `\` ;
+  - en début de ligne, après d'éventuels espaces : `-` `*` `+` `=` `~` ;
+  - dans un texte de choix seulement : `[` `]`.
+  - À une même position, la séquence la plus longue est signalée (`->` plutôt que `-`). « 50/50 » et « un tiret - au milieu » restent acceptés.
+- **`AdventureTextChecker`** reçoit la liste des règles (ordre : vide, puis Ink) et garde le premier problème de chaque champ. Ajouter une règle de texte = ajouter une classe.
+
+**Messages** (`textIssueMessages.ts`) :
+
+| Problème | Message |
+|---|---|
+| Vide | Ce texte est vide. |
+| Interdit | Caractère interdit « # » (ligne 2, colonne 5). |
+
+#### 15.6.4 État d'édition
+
+- **`adventureReducer`** (fonction pure) : état `{ loaded, adventure }`.
+  - `load(adventure)` : nouvelle aventure générée ; `loaded` et `adventure` deviennent cette aventure.
+  - `editText(ref, text)` : renvoie une copie de l'aventure avec ce seul texte changé ; si le texte est identique ou le champ inconnu, l'état est inchangé.
+- **`useAdventureEditor(generated)`** : charge l'aventure générée dès qu'elle change, et expose :
+  - `adventure` (modifiée), `loaded` (pour la disposition et le recadrage) ;
+  - `issues` : erreurs par clé de champ, recalculées à chaque modification ;
+  - `hasTextErrors` : utilisé par F6 et F7 pour griser **Jouer** et **Exporter**, qui n'existent pas encore ; dès F4, il grise **Affiner l'aventure** ;
+  - `isModified` : un texte diffère de l'aventure chargée ;
+  - `editText(ref, text)`.
+
+#### 15.6.5 Interface
+
+- **Titre de l'aventure** : le bandeau en haut au centre devient un champ.
+- **Carte de scène** (280 × 200, inchangée) : champ du titre (2 lignes visibles) puis champ du texte, qui prend la place restante et défile.
+- **Étiquette de choix** (180 × 64, inchangée) : un champ qui remplit l'étiquette.
+- **Erreur** : bordure rouge, `aria-invalid`, message relié au champ par `aria-describedby`. Dans une carte, le message s'affiche sous le champ ; pour une étiquette de choix, trop petite, il s'affiche en bulle sous l'étiquette.
+- Chaque champ a un nom pour les lecteurs d'écran (« Titre de la scène », « Texte du choix »…).
+- **La vue ne bouge pas pendant la saisie** :
+  - les champs portent les classes `nodrag`, `nopan` et `nowheel` de React Flow : sélectionner à la souris sélectionne le texte au lieu de déplacer la vue, la molette fait défiler le champ ;
+  - `zoomOnDoubleClick={false}` : un double-clic sélectionne un mot sans zoomer ;
+  - `nodesFocusable`, `edgesFocusable` et `autoPanOnNodeFocus` désactivés : cliquer dans une carte ne recentre pas la vue ;
+  - la disposition et la clé React du graphe dépendent de l'aventure **chargée** : taper ne recalcule pas la disposition et ne recadre pas.
+- **Affiner l'aventure** envoie l'aventure **modifiée** comme base : les corrections de l'auteur sont gardées. Il est grisé tant qu'un texte est en erreur, avec le message « Corrigez les textes signalés pour affiner l'aventure. »
+- **Nouvelle aventure** : si un texte a été modifié, le navigateur demande confirmation (`window.confirm`) : « Vos modifications seront perdues. Générer une nouvelle aventure ? ». Annuler ne lance rien.
+- **R12 n'est pas ajoutée à la validation de la génération** : une aventure générée qui contient un caractère interdit est affichée, avec le champ signalé.
+
+#### 15.6.6 Tests
+
+| Fichier | Cas principaux |
+|---|---|
+| `NonEmptyTextRule.test.ts` | Texte vide, espaces et retours à la ligne → vide ; texte normal accepté |
+| `InkSafeTextRule.test.ts` | Chaque séquence interdite n'importe où ; chaque caractère de début de ligne, avec ou sans espaces avant, sur la 1re et sur une autre ligne ; `[` `]` refusés dans un choix seulement ; « 50/50 », « un tiret - au milieu » acceptés ; première séquence signalée, ligne et colonne exactes, `->` plutôt que `-` |
+| `AdventureTextFields.test.ts` | Tous les champs de l'aventure d'exemple, avec clé, nature et texte |
+| `AdventureTextChecker.test.ts` | Aventure d'exemple sans erreur ; texte vide et caractère interdit signalés sur le bon champ ; vide prioritaire |
+| `adventureReducer.test.ts` | Chargement ; modification de chaque nature de champ ; seul le texte visé change, structure identique ; texte identique ou champ inconnu → état inchangé ; aventure chargée conservée |
+
+**Test fonctionnel à faire de ton côté** :
+1. Générer, puis modifier le titre de l'aventure, le titre et le texte d'une scène, et le texte d'un choix, sur plusieurs lignes : la vue ne bouge pas, ni en tapant, ni en sélectionnant à la souris, ni au double-clic.
+2. Vider un texte : le champ est signalé « Ce texte est vide. », **Affiner l'aventure** est grisé. Le corriger : tout revient.
+3. Saisir `#`, `{`, `->`, un `*` en début de ligne, ou `[` dans un choix : caractère, ligne et colonne affichés.
+4. Saisir « 50/50 » ou « un tiret - au milieu » : aucune erreur.
+5. Modifier un texte puis **Affiner l'aventure** : la modification est conservée par le modèle.
+6. Modifier un texte puis **Nouvelle aventure** : confirmation ; Annuler garde l'aventure.
+
+#### 15.6.7 Commits prévus
+
+1. `docs: specify F4 technical design`
+2. `feat(adventure): add text rules and checker`
+3. `test(adventure): cover empty and Ink-unsafe texts`
+4. `feat(editor): add adventure reducer and editor hook`
+5. `test(editor): cover text edits`
+6. `feat(graph): make titles and texts editable in the graph`
+7. `feat(idea): refine from the edited adventure and confirm a new one`
