@@ -77,7 +77,7 @@ export function AdventureGraphView({ adventure }: AdventureGraphViewProps) {
         </Panel>
         <Background />
         <Controls
-          position="bottom-left"
+          position="top-right"
           showInteractive={false}
           fitViewOptions={FIT_VIEW_OPTIONS}
         />

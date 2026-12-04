@@ -1,0 +1,30 @@
+.handle {
+  position: absolute;
+  top: 0;
+  right: -5px;
+  width: 10px;
+  height: 100%;
+  cursor: col-resize;
+  /* Lets a touch drag resize the panel instead of scrolling the page */
+  touch-action: none;
+}
+
+.handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 4px;
+  width: 2px;
+  height: 100%;
+  background: transparent;
+  transition: background 150ms;
+}
+
+.handle:hover::after,
+.handle:focus-visible::after {
+  background: #1f5fbf;
+}
+
+.handle:focus-visible {
+  outline: none;
+}
