@@ -37,7 +37,6 @@ export function ChoiceEdge({
         >
           <EditableText
             field={{ kind: "choiceText", sceneId: source, choiceId: id }}
-            value={data.text}
             label="Texte du choix"
             className={styles.text}
             wrapperClassName={styles.textWrapper}

@@ -27,14 +27,12 @@ export function SceneNode({ id, data }: NodeProps<SceneFlowNode>) {
       {banner !== null && <p className={styles.banner}>{banner}</p>}
       <EditableText
         field={{ kind: "sceneTitle", sceneId: id }}
-        value={data.title}
         label="Titre de la scène"
         className={styles.title}
         wrapperClassName={styles.titleWrapper}
       />
       <EditableText
         field={{ kind: "sceneText", sceneId: id }}
-        value={data.text}
         label="Texte de la scène"
         className={styles.text}
         wrapperClassName={styles.textWrapper}
