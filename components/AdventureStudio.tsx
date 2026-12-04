@@ -3,6 +3,7 @@
 import { useId, useMemo, type ReactNode } from "react";
 import { confirmDiscardEdits } from "@/components/editor/confirmDiscardEdits";
 import { AdventureGraphView } from "@/components/graph/AdventureGraphView";
+import { ExportDialog } from "@/components/export/ExportDialog";
 import { GenerationStatus } from "@/components/generation/GenerationStatus";
 import { IdeaForm } from "@/components/idea/IdeaForm";
 import { OverlayPanel } from "@/components/layout/OverlayPanel";
@@ -62,6 +63,9 @@ export function AdventureStudio({ children }: AdventureStudioProps) {
           isGenerating={generation.isGenerating}
           error={generation.error}
         />
+        {editor.adventure !== null && (
+          <ExportDialog adventure={editor.adventure} isValid={editor.isValid} />
+        )}
       </OverlayPanel>
     </>
   );
