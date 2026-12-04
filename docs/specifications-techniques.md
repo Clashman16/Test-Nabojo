@@ -1021,7 +1021,8 @@ AdventureGraphView ── AdventureEditingContext ──► SceneNode, ChoiceEdg
                                                      └─ EditableText (champ + message d'erreur)
 ```
 
-- La **structure** (scènes, choix, cibles) n'est jamais modifiée : la seule action d'édition, `editText`, remplace un texte. La disposition du graphe est calculée à partir de l'**aventure chargée** (une fois par génération) ; les textes affichés viennent de l'**aventure modifiée**.
+- La **structure** (scènes, choix, cibles) n'est jamais modifiée : la seule action d'édition, `editText`, remplace un texte. La disposition du graphe, les nœuds et les flèches de React Flow sont calculés à partir de l'**aventure chargée**, une fois par génération, et ne contiennent **aucun texte**. Chaque champ lit son texte dans l'**aventure modifiée** par le contexte (`textOf`).
+- Pourquoi : si les flèches changeaient à chaque frappe, React Flow recréerait les étiquettes des choix et le champ en cours de saisie perdrait le focus.
 - Les règles de texte vérifient un texte isolé et renvoient la position du caractère fautif. Elles servent ici au signalement sur le champ ; F5 les réutilisera pour le bandeau.
 
 #### 15.6.2 Fichiers
@@ -1033,9 +1034,9 @@ lib/adventure/text/
   TextRule.ts                Interface : check(text, kind) → TextIssue | null
   NonEmptyTextRule.ts        R11 : texte vide ou seulement des espaces
   InkSafeTextRule.ts         R12 : première séquence interdite d'Ink et sa position
-  AdventureTextFields.ts     Liste des champs d'une aventure (titre, scènes, choix)
+  AdventureTextFields.ts     Liste des champs d'une aventure ; textOf : texte courant d'un champ
   AdventureTextChecker.ts    Applique les règles à chaque champ → erreurs par clé de champ
-  *.test.ts
+  textRules.test.ts          Tests des règles, des champs et du vérificateur
 lib/editor/
   adventureReducer.ts        État : aventure chargée, aventure modifiée ; actions load et editText
   adventureReducer.test.ts
@@ -1098,10 +1099,10 @@ components/editor/
 
 | Fichier | Cas principaux |
 |---|---|
-| `NonEmptyTextRule.test.ts` | Texte vide, espaces et retours à la ligne → vide ; texte normal accepté |
-| `InkSafeTextRule.test.ts` | Chaque séquence interdite n'importe où ; chaque caractère de début de ligne, avec ou sans espaces avant, sur la 1re et sur une autre ligne ; `[` `]` refusés dans un choix seulement ; « 50/50 », « un tiret - au milieu » acceptés ; première séquence signalée, ligne et colonne exactes, `->` plutôt que `-` |
-| `AdventureTextFields.test.ts` | Tous les champs de l'aventure d'exemple, avec clé, nature et texte |
-| `AdventureTextChecker.test.ts` | Aventure d'exemple sans erreur ; texte vide et caractère interdit signalés sur le bon champ ; vide prioritaire |
+| `textRules.test.ts` : `NonEmptyTextRule` | Texte vide, espaces et retours à la ligne → vide ; texte normal accepté |
+| `textRules.test.ts` : `InkSafeTextRule` | Chaque séquence interdite n'importe où ; chaque caractère de début de ligne, avec ou sans espaces avant, sur la 1re et sur une autre ligne ; `[` `]` refusés dans un choix seulement ; « 50/50 », « un tiret - au milieu » acceptés ; première séquence signalée, ligne et colonne exactes, `->` plutôt que `-` |
+| `textRules.test.ts` : `adventureTextFields`, `textOf` | Tous les champs de l'aventure d'exemple, avec clé, nature et texte ; `textOf` lit chaque champ, vide pour un champ inconnu |
+| `textRules.test.ts` : `AdventureTextChecker` | Aventure d'exemple sans erreur ; texte vide et caractère interdit signalés sur le bon champ ; vide prioritaire |
 | `adventureReducer.test.ts` | Chargement ; modification de chaque nature de champ ; seul le texte visé change, structure identique ; texte identique ou champ inconnu → état inchangé ; aventure chargée conservée |
 
 **Test fonctionnel à faire de ton côté** :
@@ -1120,4 +1121,5 @@ components/editor/
 4. `feat(editor): add adventure reducer and editor hook`
 5. `test(editor): cover text edits`
 6. `feat(graph): make titles and texts editable in the graph`
-7. `feat(idea): refine from the edited adventure and confirm a new one`
+7. `fix(graph): read the texts from the editor so typing keeps the focus`
+8. `feat(idea): refine from the edited adventure and confirm a new one`
