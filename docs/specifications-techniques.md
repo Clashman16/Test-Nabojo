@@ -931,23 +931,29 @@ Issue [#14](https://github.com/Clashman16/Test-Nabojo/issues/14) (Bug P1), branc
 #### 15.5.1 Disposition
 
 ```
-Panneau déployé                                     Panneau rangé
-┌─ panneau ──────────[Masquer le panneau]┐║         ┌[Afficher le panneau]──────────────┐
-│ Mini-aventure à choix                  │║         │                                   │
-│ consigne                               │║ ◄─►     │     graphe en pleine page         │
-│ [idée              ]                   │║ bord    │                                   │
-│ [Affiner] [Nouvelle aventure]          │║ à tirer │                                   │
-│ statut / erreur                        │║         │                                   │
-└────────────────────────────────────────┘║         └───────────────────────────────────┘
+Panneau déployé                                       Panneau rabattu
+┌─ panneau ──────────[Masquer le panneau]┐┃          ┃┃[Afficher le panneau]                 │
+│ Mini-aventure à choix                  │┃          ┃┃                                      │
+│ consigne                               │┃ ◄─►      ┃┃      graphe en pleine page           │
+│ [idée              ]                   │┃ bord     ┃┃ ◄─ bande à tirer                     │
+│ [Affiner] [Nouvelle aventure]          │┃ à tirer  ┃┃                                      │
+└────────────────────────────────────────┘┃          ┃┃                                      │
         graphe en pleine page derrière
 ```
 
-- **Graphe** : calque qui remplit toute la fenêtre (`position: fixed; inset: 0`), sans défilement de la page. Sans aventure, ce calque est un fond vide. Il ne bouge jamais quand le panneau s'ouvre, se ferme ou change de largeur.
+- **Graphe** : calque qui remplit toute la fenêtre (`position: fixed; inset: 0`), sans défilement de la page. Sans aventure, ce calque est un fond vide. Il ne bouge jamais quand le panneau s'ouvre, se rabat ou change de largeur.
 - **Titre de l'aventure** : bandeau en haut au centre, posé sur le graphe avec le composant `Panel` de React Flow ; le cadrage réserve sa place en haut.
 - **Panneau latéral** : à gauche, sur toute la hauteur, fond opaque, ombre. Son contenu (titre de l'application, consigne, `IdeaForm`, `GenerationStatus`) défile si la fenêtre est basse.
-- **Bouton Masquer / Afficher** : en haut à droite du panneau. Panneau rangé, il dépasse de son bord droit et reste visible au bord gauche de la fenêtre. `aria-expanded` et `aria-controls` annoncent l'état aux lecteurs d'écran.
-- **Rangement** : le panneau glisse vers la gauche (`transform: translateX(-100%)`, transition de 250 ms). Son contenu reste monté, l'idée n'est donc pas perdue ; il est marqué `inert` pour ne plus recevoir le focus clavier.
-- **Largeur** : 480 px par défaut, réglable en faisant glisser le bord droit, entre 320 px et 70 % de la fenêtre. La poignée est aussi utilisable au clavier (flèches gauche et droite, pas de 16 px) et annoncée comme séparateur (`role="separator"`). Panneau rangé, la poignée est cachée.
+- **Largeur** : 480 px à l'ouverture de la page, qui est aussi la **largeur maximale** (réduite si la fenêtre est trop étroite, pour laisser 48 px au graphe). Le bord droit porte une poignée (petite barre verticale) à faire glisser.
+- **Rabattu** : le panneau devient une bande de 24 px contre le bord gauche ; toute la bande sert de poignée pour le tirer. Le contenu n'est pas écrasé : en dessous de 320 px il est coupé à droite, et rabattu il est caché et marqué `inert` (plus de focus clavier). Il reste monté : l'idée n'est pas perdue.
+- **Règles de largeur** :
+  - pendant le glissement, la largeur suit le pointeur, entre 24 px et la largeur maximale ;
+  - relâché à moins de 320 px (trop étroit pour être lu), le panneau se rabat ;
+  - **Masquer le panneau** le rabat ; **Afficher le panneau** le déploie à la largeur maximale ;
+  - au clavier, sur la poignée : flèches gauche et droite, pas de 16 px, même règle de rabat ; depuis la bande, flèche droite → 320 px ;
+  - sans aventure, il ne peut pas être rabattu : le bouton est inactif et le glissement s'arrête à 320 px.
+- **Bouton Masquer / Afficher** : en haut à droite du panneau ; rabattu, il est juste à droite de la bande. `aria-expanded` et `aria-controls` annoncent l'état aux lecteurs d'écran. La poignée est annoncée comme séparateur (`role="separator"`, largeur courante, minimale et maximale).
+- **Animation** : la largeur change en 250 ms au clic sur le bouton ; elle suit le pointeur sans délai pendant le glissement.
 - **Boutons de zoom** : en haut à droite de la fenêtre, pour ne pas passer sous le panneau.
 
 #### 15.5.2 Composants
@@ -956,36 +962,29 @@ Panneau déployé                                     Panneau rangé
 app/page.tsx                      Passe le titre et la consigne (rendus côté serveur) à AdventureStudio
 components/AdventureStudio.tsx    Assemble le calque du graphe et le panneau
 components/layout/
-  OverlayPanel.tsx (+ .module.css)        Panneau latéral : rangement, largeur, bouton, poignée
+  OverlayPanel.tsx (+ .module.css)        Panneau latéral : largeur, rabat, contenu, bouton, poignée
   OverlayToggle.tsx (+ .module.css)       Bouton Masquer / Afficher le panneau
   PanelResizeHandle.tsx (+ .module.css)   Poignée du bord droit (souris, tactile, clavier)
-hooks/useOverlayVisibility.ts     Panneau déployé ou rangé
-hooks/usePanelWidth.ts            Largeur du panneau pendant le glissement
-lib/layout/overlayVisibility.ts   Règle pure : visible et bouton actif selon la présence d'une aventure
-lib/layout/panelWidth.ts          Règle pure : largeur bornée selon la largeur de la fenêtre
+hooks/useSidePanel.ts             Largeur du panneau, glissement, clavier, bouton
+lib/layout/panelWidth.ts          PanelWidthRules : règles pures de largeur et de rabat
 components/graph/AdventureGraphView   Remplit son conteneur ; titre dans un Panel React Flow
 ```
 
-**`overlayVisibility(hasAdventure, isHiddenByAuthor)`** renvoie `{ isVisible, canToggle }` :
-- sans aventure : visible, bouton inactif (le choix de l'auteur est ignoré) ;
-- avec une aventure : visible sauf si l'auteur l'a rangé, bouton actif.
+**`PanelWidthRules(canFold)`** (logique pure, testée) : `maxWidth`, `whileDragging`, `afterDragging`, `toggled`, `withKeyboard`, `shown`, `isFolded`. `canFold` vaut vrai dès qu'une aventure est affichée.
 
-**`clampPanelWidth(width, viewportWidth)`** borne une largeur entre `MIN_PANEL_WIDTH` (320 px) et 70 % de la fenêtre (jamais moins que le minimum).
-
-**`usePanelWidth()`** garde la largeur, suit le pointeur pendant le glissement (événements `pointer`, souris et tactile) et gère les flèches du clavier. Pendant le glissement, l'animation est coupée et la sélection de texte bloquée.
+**`useSidePanel(hasAdventure)`** garde la largeur, suit la largeur de la fenêtre, le pointeur pendant le glissement (événements `pointer`, souris et tactile), et applique ces règles. Pendant le glissement, l'animation est coupée et la sélection de texte bloquée.
 
 #### 15.5.3 Tests
 
 | Fichier | Cas principaux |
 |---|---|
-| `overlayVisibility.test.ts` | Sans aventure : visible et bouton inactif, même si l'auteur avait rangé le panneau ; avec aventure : visible et bouton actif ; rangé par l'auteur : caché et bouton actif |
-| `panelWidth.test.ts` | Largeur dans les bornes conservée ; trop petite → minimum ; trop grande → 70 % de la fenêtre ; fenêtre très étroite → minimum |
+| `panelWidth.test.ts` | Glissement : suit le pointeur, jamais au-delà de la largeur par défaut ni en deçà de la bande, 320 px minimum sans aventure, place laissée au graphe dans une fenêtre étroite. Relâchement : largeur lisible conservée, trop étroit → rabattu (ou 320 px sans aventure). Bouton : rabat, déploie à la largeur par défaut, sans effet sans aventure. Clavier : un pas, rabat sous 320 px, réouverture depuis la bande, plafond. Largeur affichée : panneau rabattu montré ouvert sans aventure, largeur réduite si la fenêtre rétrécit |
 
 **Test fonctionnel à faire de ton côté** :
-1. Page vide : le panneau est déployé, le bouton « Masquer le panneau » est grisé, en haut à droite du panneau.
+1. Page vide : le panneau est déployé, le bouton « Masquer le panneau » est grisé ; faire glisser le bord : il ne descend pas sous 320 px et ne dépasse pas sa largeur de départ.
 2. Générer : le graphe remplit la fenêtre derrière le panneau, ses textes sont lisibles sans zoomer.
-3. Masquer le panneau : il glisse vers la gauche, seul « Afficher le panneau » reste visible ; l'afficher : il revient avec l'idée intacte.
-4. Faire glisser le bord droit du panneau : il s'élargit ou se rétrécit, sans dépasser les bornes ; le graphe ne bouge pas.
+3. Masquer le panneau : il se rabat en une bande à gauche, « Afficher le panneau » est à côté. Afficher : il revient à sa largeur de départ, l'idée intacte.
+4. Tirer la bande : le panneau se déploie ; le tirer loin à droite : il s'arrête à sa largeur de départ ; le relâcher très étroit : il se rabat.
 5. Fenêtre réduite en hauteur : le contenu du panneau défile, la page non.
 
 #### 15.5.4 Commits prévus
@@ -999,3 +998,6 @@ components/graph/AdventureGraphView   Remplit son conteneur ; titre dans un Pane
 7. `feat(layout): add panel width rule and resize hook`
 8. `test(layout): cover panel width bounds`
 9. `feat(layout): slide the panel to the left and resize it from its edge`
+10. `docs: specify the folding side panel`
+11. `feat(layout): fold the side panel into a strip and cap its width`
+12. `test(layout): cover folding and width rules`
