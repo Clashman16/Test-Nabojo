@@ -1222,7 +1222,7 @@ ExportDialog ── nom saisi ──► AdventureExporter.export(adventure, nom)
 lib/ink/
   InkWriter.ts              Aventure → texte Ink (format du § 7)
   InkCompiler.ts            Compile un texte Ink : { ok, story } | { ok: false, errors }
-  InkWriter.test.ts         Format exact, et l'histoire compilée rejouée avec ses textes
+  InkWriter.test.ts         Format exact, histoire compilée rejouée avec ses textes, erreurs du compilateur
 lib/export/
   ExportFileName.ts         Nom par défaut, vérification, extension
   ExportFileName.test.ts
@@ -1264,7 +1264,7 @@ Format du § 7, avec ces précisions :
 | Fichier | Cas principaux |
 |---|---|
 | `InkWriter.test.ts` | Aventure d'exemple : texte Ink exact ; noms de sections générés ; retours à la ligne dans un titre et un choix → espace ; lignes du texte d'une scène conservées ; le texte compile, et l'histoire rejouée (inkjs) donne chaque titre (étiquettes), texte de scène et texte de choix à l'identique, jusqu'aux deux fins |
-| `InkCompiler.test.ts` | Texte valide → histoire ; texte invalide → erreurs, sans exception |
+| `InkWriter.test.ts` : `InkjsCompiler` | Texte invalide → erreurs, sans exception (le texte valide est couvert ci-dessus) |
 | `ExportFileName.test.ts` | Nom par défaut depuis un titre avec caractères interdits, retours à la ligne, titre vide ; nom vide refusé ; chaque caractère interdit refusé ; `.ink` ajouté ; `.INK` gardé |
 | `AdventureExporter.test.ts` | Succès : nom et contenu ; nom refusé ; règle non respectée → erreurs, pas de compilation ; échec de compilation (faux compilateur) → erreurs |
 
