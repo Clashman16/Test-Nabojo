@@ -36,6 +36,7 @@ describe("AdventureChecker", () => {
       ["R10", "passed"],
       ["R11", "passed"],
       ["R12", "passed"],
+      ["R14", "passed"],
     ]);
   });
 

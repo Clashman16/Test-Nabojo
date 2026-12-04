@@ -12,6 +12,7 @@ import { NonEmptyTextsRule } from "@/lib/adventure/rules/NonEmptyTextsRule";
 import { ReachabilityRule } from "@/lib/adventure/rules/ReachabilityRule";
 import { SceneCountRule } from "@/lib/adventure/rules/SceneCountRule";
 import { SceneReferencesRule } from "@/lib/adventure/rules/SceneReferencesRule";
+import { TextLengthsRule } from "@/lib/adventure/rules/TextLengthsRule";
 import { SAMPLE_ADVENTURE, withScene } from "@/tests/fixtures/sample-adventure";
 
 const extraScene = (id: string): Scene => ({
@@ -47,6 +48,7 @@ const ALL_RULES: readonly ValidationRule[] = [
   new EndingChoicesRule(),
   new NonEmptyTextsRule(),
   new InkSafeTextsRule(),
+  new TextLengthsRule(),
 ];
 
 describe("adventure rules", () => {
@@ -335,6 +337,39 @@ describe("adventure rules", () => {
       }));
       expect(rule.check(adventure)).toEqual([
         { ruleId: "R12", sceneId: "scene_3", choiceId: "scene_3-choice-1" },
+      ]);
+    });
+  });
+
+  describe("TextLengthsRule (R14)", () => {
+    const rule = new TextLengthsRule();
+
+    it("reports a too long adventure title", () => {
+      expect(
+        rule.check({ ...SAMPLE_ADVENTURE, title: "a".repeat(51) }),
+      ).toEqual([{ ruleId: "R14" }]);
+    });
+
+    it("reports a scene title on two lines, on its scene", () => {
+      const adventure = withScene("scene_2", (scene) => ({
+        ...scene,
+        title: "Dark\nhall",
+      }));
+      expect(rule.check(adventure)).toEqual([
+        { ruleId: "R14", sceneId: "scene_2" },
+      ]);
+    });
+
+    it("reports a too long choice text, on its choice", () => {
+      const adventure = withScene("scene_3", (scene) => ({
+        ...scene,
+        choices: [
+          { ...scene.choices[0], text: "a".repeat(46) },
+          scene.choices[1],
+        ],
+      }));
+      expect(rule.check(adventure)).toEqual([
+        { ruleId: "R14", sceneId: "scene_3", choiceId: "scene_3-choice-1" },
       ]);
     });
   });

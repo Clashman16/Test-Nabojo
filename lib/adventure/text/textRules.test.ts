@@ -7,7 +7,12 @@ import {
 } from "@/lib/adventure/text/AdventureTextFields";
 import { InkSafeTextRule } from "@/lib/adventure/text/InkSafeTextRule";
 import { NonEmptyTextRule } from "@/lib/adventure/text/NonEmptyTextRule";
-import { textFieldKey } from "@/lib/adventure/text/TextField";
+import {
+  type TextFieldKind,
+  textFieldKey,
+} from "@/lib/adventure/text/TextField";
+import { TextLengthRule } from "@/lib/adventure/text/TextLengthRule";
+import { TEXT_LIMITS } from "@/lib/adventure/text/textLimits";
 import { SAMPLE_ADVENTURE } from "@/tests/fixtures/sample-adventure";
 
 describe("NonEmptyTextRule", () => {
@@ -19,6 +24,44 @@ describe("NonEmptyTextRule", () => {
 
   it("accepts a text with content", () => {
     expect(rule.check("  A door.  ")).toBeNull();
+  });
+});
+
+describe("TextLengthRule", () => {
+  const rule = new TextLengthRule();
+  const limits = Object.entries(TEXT_LIMITS) as [
+    TextFieldKind,
+    (typeof TEXT_LIMITS)[TextFieldKind],
+  ][];
+
+  it.each(limits)(
+    "accepts a %s at its limit, and refuses one character more",
+    (kind, { maxLength }) => {
+      expect(rule.check("a".repeat(maxLength), kind)).toBeNull();
+      expect(rule.check("a".repeat(maxLength + 1), kind)).toEqual({
+        kind: "tooLong",
+        length: maxLength + 1,
+        maxLength,
+      });
+    },
+  );
+
+  it.each(["adventureTitle", "sceneTitle", "choiceText"] as const)(
+    "refuses a line break in a %s",
+    (kind) => {
+      expect(rule.check("Dark\nhall", kind)).toEqual({
+        kind: "tooManyLines",
+        maxLines: 1,
+      });
+    },
+  );
+
+  it("accepts 5 lines of scene text, and refuses a sixth", () => {
+    expect(rule.check("a\nb\nc\nd\ne", "sceneText")).toBeNull();
+    expect(rule.check("a\nb\nc\nd\ne\nf", "sceneText")).toEqual({
+      kind: "tooManyLines",
+      maxLines: 5,
+    });
   });
 });
 

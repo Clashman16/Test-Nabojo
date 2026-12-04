@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { buildAdventureInput } from "@/lib/generation/adventurePrompt";
+import type { TextFieldKind } from "@/lib/adventure/text/TextField";
+import { TEXT_LIMITS } from "@/lib/adventure/text/textLimits";
+import {
+  ADVENTURE_INSTRUCTIONS,
+  buildAdventureInput,
+  PROMPT_LIMITS,
+} from "@/lib/generation/adventurePrompt";
+
+describe("ADVENTURE_INSTRUCTIONS", () => {
+  it("states every length limit, below the real one", () => {
+    for (const [kind, limit] of Object.entries(PROMPT_LIMITS)) {
+      expect(ADVENTURE_INSTRUCTIONS).toContain(`at most ${limit} characters`);
+      expect(limit).toBeLessThan(TEXT_LIMITS[kind as TextFieldKind].maxLength);
+    }
+  });
+});
 import { SAMPLE_ADVENTURE } from "@/tests/fixtures/sample-adventure";
 
 describe("buildAdventureInput", () => {
