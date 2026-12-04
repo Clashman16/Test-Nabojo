@@ -130,7 +130,10 @@ Un LLM transforme l'idée en aventure respectant les règles du § 3.
 - Elle n'est affichée que si elle respecte R1 à R11 et R13.
 - Si elle ne les respecte pas : message invitant à reformuler l'idée ; l'idée reste dans le champ.
 - Si le LLM écrit un caractère interdit (R12) : l'aventure est **affichée**, le champ fautif est signalé, Jouer et Exporter restent inactifs jusqu'à correction (F4, F5).
-- **Régénération** : Générer reste disponible ; si des textes ont été modifiés, une confirmation est demandée avant de remplacer l'aventure.
+- **Affinage** : quand une aventure est affichée, le bouton principal devient **Affiner l'aventure**. L'auteur précise ou modifie son idée, et l'aventure actuelle est **retravaillée** au lieu d'être remplacée : la structure (scènes, choix, cibles), le titre et les textes sont conservés, seul ce que la nouvelle idée demande change. La même idée redonne une aventure quasi identique, et le graphe garde sa disposition tant que la structure ne change pas.
+- La structure ne change que si la nouvelle idée le demande explicitement (ex. « ajoute une scène dans la grotte ») ; elle respecte toujours R1 à R11.
+- **Nouvelle aventure** : un second bouton génère une aventure entièrement nouvelle à partir de l'idée, sans tenir compte de l'aventure actuelle.
+- Si des textes ont été modifiés (F4), une confirmation est demandée avant **Nouvelle aventure** ; **Affiner** part de l'aventure modifiée et conserve les modifications que la nouvelle idée ne contredit pas.
 
 **Ne fait pas**
 - Pas de nouvel essai automatique quand la réponse ne respecte pas les règles.
@@ -142,7 +145,10 @@ Un LLM transforme l'idée en aventure respectant les règles du § 3.
 - Une idée en anglais donne une aventure en anglais, une idée en français une aventure en français.
 - Pendant la génération : indicateur visible, bouton inactif, une seule requête envoyée même en cas de double clic.
 - Réponse hors règles : message affiché, aucune aventure affichée, idée conservée, aucune seconde requête.
-- Régénération après modification : confirmation demandée ; un refus ne change rien.
+- Affiner avec la même idée : titre, scènes, choix et disposition du graphe identiques, textes quasi identiques.
+- Affiner après l'ajout d'un détail : la structure et les textes non concernés par le détail restent les mêmes.
+- Nouvelle aventure : une aventure entièrement nouvelle remplace l'actuelle.
+- Nouvelle aventure après modification des textes : confirmation demandée ; un refus ne change rien.
 - Chaque cas d'erreur ci-dessous affiche un message distinct.
 
 **Cas d'erreur**
@@ -156,7 +162,8 @@ Un LLM transforme l'idée en aventure respectant les règles du § 3.
 | Réponse ne respectant pas R1 à R11 ou R13 | Message invitant à réécrire l'idée |
 | Caractère interdit produit par le LLM | Aventure affichée, champ signalé |
 | Double clic | Une seule requête à la fois |
-| Écraser une aventure modifiée | Confirmation |
+| Nouvelle aventure alors que des textes ont été modifiés | Confirmation |
+| Affinage hors règles | Message invitant à reformuler ; l'aventure actuelle reste affichée |
 
 ---
 

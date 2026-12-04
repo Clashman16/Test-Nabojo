@@ -865,3 +865,61 @@ Environnement `node`, sans navigateur (F8) : on teste la **disposition** et sa *
 5. `feat(graph): add SceneNode and ChoiceEdge`
 6. `feat(graph): show the adventure graph`
 7. `refactor: remove the temporary adventure outline`
+
+### 15.4 Correctif : affiner l'aventure à partir de l'idée
+
+Issue [#13](https://github.com/Clashman16/Test-Nabojo/issues/13) (Bug P0), branche `fix/refine-adventure-from-idea`. Modifie F2 (voir « Affinage » dans les spécifications fonctionnelles).
+
+#### 15.4.1 Principe
+
+Chaque génération était indépendante : le modèle ne voyait que l'idée, il réinventait donc tout. Pour **affiner**, on lui envoie aussi **l'aventure actuelle** et **l'idée qui l'a produite**, avec la consigne de la retravailler plutôt que d'en écrire une autre.
+
+```
+Affiner l'aventure ──► generateAdventure(idée, { idée précédente, aventure actuelle })
+Nouvelle aventure  ──► generateAdventure(idée)                      comme avant
+```
+
+#### 15.4.2 Domaine et génération
+
+- **`GenerationRequest`** : `{ idea, base? }`, où `base = { idea, adventure }` est le point de départ de l'affinage. `AdventureGenerator.generate(request)` reçoit cette requête au lieu de la seule idée.
+- **`RefinementBaseParser`** : la Server Action est un point d'entrée public, la base reçue du navigateur est donc revérifiée. Elle est acceptée seulement si l'idée précédente est valide (`IdeaValidator`), si l'aventure a la bonne forme (`AdventureSchema`), respecte R1 à R11 (`AdventureValidator`) et fait moins de 20 000 caractères en JSON. Sinon : erreur `INVALID_IDEA`, et rien n'est envoyé au modèle.
+- **`AdventureGenerationService.generate(request)`** : mêmes étapes qu'avant ; la base validée est transmise au générateur.
+- **`adventurePrompt.ts`** :
+  - `ADVENTURE_INSTRUCTIONS` gagne un paragraphe « Revising an adventure » : quand une aventure actuelle est fournie, la retravailler ; garder les mêmes identifiants de scène, les mêmes choix et cibles, le même titre et les mêmes textes ; ne changer que ce que la différence entre l'idée précédente et la nouvelle idée demande ; ne modifier la structure que si la nouvelle idée le demande explicitement ; avec la même idée, renvoyer l'aventure sans changement.
+  - `buildAdventureInput(request)` construit le message envoyé au modèle : l'idée seule pour une nouvelle aventure ; sinon trois parties délimitées (idée précédente, aventure actuelle en JSON, nouvelle idée). Les identifiants des choix sont retirés du JSON : le modèle ne les produit pas.
+- La langue suit toujours la **nouvelle** idée (R13) : si l'auteur passe du français à l'anglais, l'aventure est traduite.
+
+#### 15.4.3 Interface
+
+- **`useAdventureGeneration`** garde, en plus de l'aventure, **l'idée qui l'a produite**. Il expose `refine(idea)` (avec la base) et `generateNew(idea)` (sans base). Un échec conserve l'aventure et sa base.
+- **`IdeaForm`** :
+  - sans aventure : un seul bouton **Générer** (inchangé) ;
+  - avec une aventure : bouton principal **Affiner l'aventure**, bouton secondaire **Nouvelle aventure** ;
+  - pendant l'attente : les deux boutons sont inactifs, le bouton cliqué affiche « Génération en cours… ».
+- La confirmation avant **Nouvelle aventure** quand des textes ont été modifiés arrive avec F4, comme prévu (rien n'est encore modifiable).
+
+#### 15.4.4 Tests
+
+| Fichier | Cas principaux |
+|---|---|
+| `RefinementBaseParser.test.ts` | Base absente → aucune base ; base valide acceptée ; idée précédente vide, aventure mal formée, aventure hors règles, JSON trop long → refusée |
+| `adventurePrompt.test.ts` | Sans base : le message est l'idée seule ; avec base : il contient l'idée précédente, l'aventure (sans identifiants de choix) et la nouvelle idée, dans cet ordre |
+| `AdventureGenerationService.test.ts` | La base est transmise au générateur ; une base invalide donne `INVALID_IDEA` sans appeler le générateur |
+
+`FakeAdventureGenerator` enregistre désormais les requêtes reçues (`receivedRequests`).
+
+**Mesure sur de vraies générations** (fichier temporaire jamais commité, comme pour le correctif R4) : pour plusieurs idées, générer, puis affiner avec la même idée et avec un détail ajouté ; compter les cas où la structure (scènes, choix, cibles) et le titre sont conservés.
+
+**Test fonctionnel à faire de ton côté** :
+1. Générer une aventure, puis cliquer sur **Affiner l'aventure** sans changer l'idée : même graphe, textes quasi identiques.
+2. Ajouter un détail à l'idée, affiner : même graphe, le détail apparaît dans les textes concernés.
+3. Demander explicitement un changement de structure (ex. « ajoute une scène ») : la structure change et respecte toujours les règles.
+4. **Nouvelle aventure** : une aventure différente remplace l'actuelle.
+
+#### 15.4.5 Commits prévus
+
+1. `docs: specify adventure refinement from the idea`
+2. `feat(generation): add GenerationRequest and RefinementBaseParser`
+3. `feat(generation): send the current adventure to the model when refining`
+4. `test(generation): cover refinement requests and prompt input`
+5. `feat(idea): add refine and new adventure buttons`
