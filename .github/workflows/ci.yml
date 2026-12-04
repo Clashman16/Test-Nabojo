@@ -1,10 +1,10 @@
 name: CI
 
-# Vérifie chaque Pull Request vers main, puis main après chaque merge.
+# Vérifie qu'une Pull Request vers main ne casse pas le programme une fois fusionnée.
+# GitHub teste le résultat de la fusion (branche de la PR + main à jour).
+# Les vérifications de forme (Prettier, ESLint, types) se font en local : npm run verify.
 # Aucun déploiement, aucun secret : les tests utilisent un faux LLM.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -14,10 +14,9 @@ permissions:
   contents: read
 
 # Un nouveau push sur une PR annule l'exécution précédente devenue inutile.
-# Sur main, chaque exécution va jusqu'au bout.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 env:
   NEXT_TELEMETRY_DISABLED: 1
@@ -29,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Récupération du code
+      - name: Récupération du code (résultat de la fusion)
         uses: actions/checkout@v6
 
       - name: Installation de Node.js 24
@@ -42,18 +41,10 @@ jobs:
       - name: Installation des dépendances verrouillées
         run: npm ci
 
-      - name: Mise en forme (Prettier)
-        run: npm run format:check
-
-      - name: Qualité du code (ESLint)
-        run: npm run lint
-
-      - name: Cohérence des types
-        run: npm run typecheck
-
-      # Retirer --passWithNoTests (package.json) dès le premier test écrit
+      # Tests de non-régression : toute la suite
       - name: Tests automatisés
         run: npm test
 
+      # Compilation de toute l'application (inclut la vérification des types de l'application)
       - name: Compilation de l'application
         run: npm run build

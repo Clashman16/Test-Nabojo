@@ -289,7 +289,7 @@ type GenerationErrorCode =
 |---|---|---|
 | **Unitaires** | Classes du domaine, fonctions pures | `InkSafeTextRule` refuse `->` et accepte « 50/50 » ; `IdeaValidator` refuse 1 001 caractères ; `adventureReducer` modifie un seul texte |
 | **Intégration** | Plusieurs classes ensemble, sans réseau | `generateAdventure` avec `FakeAdventureGenerator` ; `InkWriter` + `InkCompiler` + `StoryExplorer` sur l'aventure d'exemple |
-| **Non-régression** | Toute la suite, à chaque push et Pull Request | `npm test` dans la CI |
+| **Non-régression** | Toute la suite, en local avant chaque push, puis sur le résultat de la fusion de chaque Pull Request | `npm run verify` en local, `npm test` dans la CI |
 
 - Environnement d'exécution `node` (valeur par défaut de Vitest) : aucun test ne passe par le navigateur ni par l'interface, conformément à F8.
 - **Aucun appel réel à OpenAI** : les tests utilisent `FakeAdventureGenerator`. Le client OpenAI lui-même est remplacé par un double de test pour vérifier la traduction des erreurs.
@@ -327,7 +327,7 @@ Non nécessaire : `vite-tsconfig-paths`, car Vite 8 (installé avec Vitest 5) g�
 4. **Commits** courts et précis, un par aspect, au format *Conventional Commits* :
    - `feat(idea): add IdeaValidator` · `test(idea): cover idea length limits` · `feat(idea): add IdeaForm component` · `docs: specify F1 technical design`.
    - Préfixes : `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `style`.
-5. **Vérification locale** : `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+5. **Vérification locale** : `npm run verify` (mise en forme, lint, types, tests, compilation). Tout ce qui peut tourner en local est vérifié en local ; la CI ne vérifie que l'intégration (tests et compilation sur le résultat de la fusion).
 6. **Ta revue du code et ton test fonctionnel** dans le navigateur (`npm run dev`, critères d'acceptation de la fonctionnalité). **Rien n'est poussé avant ton accord.**
 7. **Push**, puis **Pull Request** en anglais, label `Feature`, avec `Closes #<issue>`.
 8. **CI verte**, puis merge par toi.
@@ -362,7 +362,7 @@ F7 passe avant F6 parce que la lecture joue le texte Ink compilé. Les tests uni
 | D1 | Moteur de la lecture (F6) | La lecture joue le **texte Ink compilé** avec le moteur d'inkjs | Ce qui est joué est exactement ce qui est exporté ; chaque lecture vérifie aussi le fichier |
 | D2 | Vérification de la langue (R13) | Le modèle renvoie la **langue détectée de l'idée** et la **langue de l'aventure** ; l'aventure est refusée si elles diffèrent | Simple, sans dépendance supplémentaire. Compromis assumé : la vérification repose sur la déclaration du modèle |
 | D3 | Modèle OpenAI | Nom du modèle dans la variable `OPENAI_MODEL` de `.env.local`, avec une valeur par défaut dans le code | Changer de modèle sans modifier le code ; le modèle doit prendre en charge les sorties structurées |
-| D4 | Mise en forme du code | **Prettier**, avec un script `npm run format` et une vérification `format:check` dans la CI | Formatage identique partout, revues de code centrées sur le fond |
+| D4 | Mise en forme du code | **Prettier**, avec un script `npm run format` et une vérification `format:check` en local (`npm run verify`) | Formatage identique partout, revues de code centrées sur le fond |
 | D5 | Styles | **CSS Modules** (`<Composant>.module.css`), pas de Tailwind | CSS classique, un fichier par composant, déjà utilisé par le modèle Next.js |
 | D6 | Modèles d'issue et de Pull Request | Fichiers dans `.github/ISSUE_TEMPLATE/` et `.github/pull_request_template.md` | Même structure pour chaque issue et Pull Request : description, critères d'acceptation, `Closes #` |
 
