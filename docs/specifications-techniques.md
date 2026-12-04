@@ -101,7 +101,7 @@ app/
 components/
   AdventureStudio.tsx        Composant client racine ('use client') : assemble le reste
   idea/IdeaForm.tsx
-  graph/AdventureGraph.tsx, SceneNode.tsx, ChoiceEdge.tsx
+  graph/AdventureGraphView.tsx, SceneNode.tsx, ChoiceEdge.tsx
   validation/ValidationBanner.tsx
   player/StoryPlayer.tsx
   export/ExportDialog.tsx
@@ -330,7 +330,7 @@ Non nécessaire : `vite-tsconfig-paths`, car Vite 8 (installé avec Vitest 5) g�
 5. **Vérification locale** : `npm run verify` (mise en forme, lint, types, tests, compilation). Tout ce qui peut tourner en local est vérifié en local ; la CI ne vérifie que l'intégration (tests et compilation sur le résultat de la fusion).
 6. **Ta revue du code et ton test fonctionnel** dans le navigateur (`npm run dev`, critères d'acceptation de la fonctionnalité). **Rien n'est poussé avant ton accord.**
 7. **Push**, puis **Pull Request** en anglais, label `Feature`, avec `Closes #<issue>`.
-8. **CI verte**, puis merge par toi.
+8. **CI verte** : la Pull Request est fusionnée automatiquement (auto-merge, méthode rebase).
 
 ---
 
@@ -751,3 +751,117 @@ Les cas quota, limite de débit, refus et aventure hors règles sont difficiles 
 12. `feat(generation): show generation status and errors`
 13. `feat(adventure): add temporary adventure outline`
 14. `docs: document OPENAI_MODEL in .env.example`
+
+### 15.3 F3 Graphe
+
+Issue [#9](https://github.com/Clashman16/Test-Nabojo/issues/9), branche `feature/f3-graph`.
+
+#### 15.3.1 Vue d'ensemble
+
+```
+Adventure ──► AdventureGraphLayout.layout(adventure)        lib/graph, logique pure (dagre)
+                 │  GraphLayout : cartes et flèches positionnées, sans React
+                 ▼
+              toFlowElements(layout, adventure)              components/graph
+                 │  nœuds et arêtes au format React Flow
+                 ▼
+              AdventureGraphView                             React Flow en lecture seule
+                 ├─ SceneNode   (une carte par scène)
+                 └─ ChoiceEdge  (une flèche par choix, texte à mi-longueur)
+```
+
+Le calcul de la disposition est séparé de l'affichage : il ne dépend ni de React ni du navigateur, et il est testé avec Vitest comme le reste du domaine. React Flow ne fait que dessiner des positions déjà calculées.
+
+#### 15.3.2 Fichiers
+
+```
+lib/graph/
+  GraphLayout.ts               Types : SceneBox, ChoiceArrow, GraphLayout, SceneKind
+  graphDimensions.ts           Tailles fixes d'une carte et d'une étiquette de choix
+  AdventureGraphLayout.ts      Aventure → disposition calculée (dagre)
+  AdventureGraphLayout.test.ts
+components/graph/
+  toFlowElements.ts            GraphLayout → nœuds et arêtes React Flow
+  toFlowElements.test.ts
+  AdventureGraphView.tsx (+ .module.css)   Titre de l'aventure et graphe
+  SceneNode.tsx (+ .module.css)            Carte d'une scène
+  ChoiceEdge.tsx (+ .module.css)           Flèche et texte d'un choix
+```
+
+Retirés : `components/adventure/AdventureOutline.tsx` et son CSS (plan provisoire de F2, § 15.2.7).
+
+Le composant s'appelle `AdventureGraphView` (et non `AdventureGraph` comme prévu au § 3) pour ne pas porter le même nom que la classe `lib/adventure/AdventureGraph`, qui parcourt le graphe pour la validation.
+
+#### 15.3.3 Disposition : `AdventureGraphLayout`
+
+- `layout(adventure): GraphLayout`, sans effet de bord : la même aventure donne toujours la même disposition.
+- Bibliothèque **dagre** (`@dagrejs/dagre`, déjà installée), disposition en couches **de haut en bas** : le départ en haut, les fins en bas. Comme une aventure n'a pas de boucle (R8), chaque flèche descend.
+- **Tailles fixes** : carte de 280 × 200 px, étiquette de choix de 180 × 64 px. Un texte plus long défile dans sa carte. Avec des tailles fixes, la disposition se calcule sans mesurer l'écran (donc testable hors navigateur), et **taper du texte en F4 ne fera jamais bouger les cartes**.
+- Chaque texte de choix est donné à dagre comme **étiquette de la flèche**, centrée (`labelpos: "c"`). dagre réserve sa place, la pose au milieu du trajet et fait passer la flèche par elle : les textes des choix ne recouvrent ni les cartes ni les autres textes.
+- Résultat :
+  - `SceneBox` : `sceneId`, `kind` (`start`, `scene` ou `ending`), position du coin haut gauche, taille ;
+  - `ChoiceArrow` : `choiceId`, scène d'origine, scène cible, points du trajet, position de l'étiquette.
+
+#### 15.3.4 Affichage : React Flow
+
+**`toFlowElements(layout, adventure)`** traduit la disposition en nœuds (`type: "scene"`) et arêtes (`type: "choice"`, pointe de flèche `ArrowClosed`) ; les textes viennent de l'aventure.
+
+**`AdventureGraphView`** : titre de l'aventure (`h2`), puis le graphe dans un cadre plus large que le formulaire (environ 70 % de la hauteur de l'écran).
+
+| Réglage React Flow | Valeur | Pourquoi |
+|---|---|---|
+| `nodesDraggable`, `nodesConnectable`, `edgesReconnectable`, `elementsSelectable` | `false` | Aucune carte ni flèche ne bouge, aucun lien ne se crée (critère d'acceptation) |
+| `deleteKeyCode` | `null` | La touche Suppr ne retire rien |
+| `fitView` | activé | Toute l'aventure est visible à l'arrivée |
+| `minZoom` / `maxZoom` | 0,25 / 2 | Zoom borné |
+| `<Controls showInteractive={false} />` | zoom +, zoom −, recadrer | Zoom sans molette ; le bouton « verrou » est inutile puisque rien n'est modifiable |
+| `<Background />` | grille de points | Repère visuel pendant le déplacement |
+
+Déplacer la vue (glisser le fond) et zoomer (molette, boutons) ne changent que la **vue**, jamais les positions calculées.
+
+**`SceneNode`** : titre et texte de la scène. Le texte défile dans la carte : la classe `nowheel` de React Flow fait que la molette fait défiler le texte au lieu de zoomer. Les points d'accroche des flèches (`Handle`, en haut et en bas) sont invisibles et non connectables.
+
+**Départ et fins reconnaissables sans lire les textes** : la couleur ne suffit pas (daltonisme), chaque type a donc aussi une forme et un symbole.
+
+| Type | Bordure | Bandeau en haut de la carte |
+|---|---|---|
+| Départ | Épaisse, verte | ▶ Départ |
+| Scène | Fine, grise | aucun |
+| Fin | Double, violette | ⚑ Fin |
+
+**`ChoiceEdge`** : trajet calculé par dagre, dessiné en courbe ; texte du choix dans une étiquette HTML (`EdgeLabelRenderer`) posée à la position calculée. En F4, cette étiquette deviendra un champ modifiable : c'est pour cela qu'elle est en HTML et non en SVG.
+
+**Nouvelle génération** : la nouvelle aventure remplace l'ancienne et la vue est recadrée sur le nouveau graphe.
+
+**Feuille de style** de React Flow (`@xyflow/react/dist/style.css`) importée dans `AdventureGraphView`, comme le permet Next.js pour les styles d'une bibliothèque.
+
+#### 15.3.5 Préparation de F4
+
+F3 affiche les textes ; F4 les rendra modifiables dans la carte et l'étiquette elles-mêmes. Les tailles fixes et le défilement interne évitent déjà que la saisie déplace la vue ou les cartes.
+
+#### 15.3.6 Tests
+
+Environnement `node`, sans navigateur (F8) : on teste la **disposition** et sa **traduction**, pas le dessin.
+
+| Fichier | Cas principaux |
+|---|---|
+| `AdventureGraphLayout.test.ts` | Autant de cartes que de scènes et de flèches que de choix, avec les bons identifiants ; départ `start`, fins `ending`, autres `scene` ; le départ est la carte la plus haute ; chaque flèche descend de sa scène d'origine vers sa cible ; aucune carte n'en chevauche une autre ; chaque étiquette est entre sa scène d'origine et sa cible ; deux appels donnent la même disposition |
+| `toFlowElements.test.ts` | Un nœud par carte (type, position, titre, texte, `kind`) ; une arête par flèche (origine, cible, texte du choix, pointe de flèche) |
+
+**Test fonctionnel à faire de ton côté** (`npm run dev`) :
+1. Générer une aventure : son titre et le graphe remplacent l'ancien plan ; compter les cartes (= scènes) et les flèches (= choix).
+2. Chaque texte de choix est sur sa flèche, vers le milieu, sans recouvrir une carte.
+3. Départ et fins se repèrent d'un coup d'œil.
+4. Essayer de glisser une carte ou une flèche : rien ne bouge (c'est la vue qui se déplace). Zoomer, dézoomer, recadrer : la disposition reste la même.
+5. Molette sur un texte long dans une carte : le texte défile, la vue ne zoome pas.
+6. Régénérer : le nouveau graphe remplace l'ancien et est recadré.
+
+#### 15.3.7 Commits prévus
+
+1. `docs: specify F3 technical design`
+2. `feat(graph): add AdventureGraphLayout with dagre`
+3. `test(graph): cover AdventureGraphLayout`
+4. `feat(graph): map the layout to React Flow elements`
+5. `feat(graph): add SceneNode and ChoiceEdge`
+6. `feat(graph): show the adventure graph`
+7. `refactor: remove the temporary adventure outline`
