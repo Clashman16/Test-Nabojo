@@ -15,8 +15,9 @@ export interface InkCompiler {
  */
 export class InkjsCompiler implements InkCompiler {
   async compile(source: string): Promise<InkCompilation> {
-    const { Compiler } = await import("inkjs/full");
-    const compiler = new Compiler(source);
+    const { Compiler, CompilerOptions } = await import("inkjs/full");
+    // countAllVisits: every knot keeps a visit count, which StoryExplorer reads (F8)
+    const compiler = new Compiler(source, new CompilerOptions(null, [], true));
     try {
       const story = compiler.Compile();
       return compiler.errors.length > 0
