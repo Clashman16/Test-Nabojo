@@ -1283,3 +1283,77 @@ Format du § 7, avec ces précisions :
 4. `feat(export): add file name rules, exporter and downloader`
 5. `test(export): cover file names and export checks`
 6. `feat(export): add the export dialog`
+
+### 15.9 F6 Lecture
+
+Issue [#23](https://github.com/Clashman16/Test-Nabojo/issues/23), branche `feature/f6-play`.
+
+#### 15.9.1 Vue d'ensemble
+
+```
+PlayDialog ── useStoryPlayer(adventure)
+                 │  InkWriter (F7) → texte Ink → InkjsCompiler (F7) → Story d'inkjs
+                 ▼
+              StoryPlayer(story)                                   lib/play, logique testée
+                 current() : titre, paragraphes, choix, fin ?
+                 choose(index) · back() · restart() · canGoBack
+```
+
+- **Décision D1** : la lecture joue le **texte Ink compilé**. Ce qui est joué est exactement ce qui est exporté, et chaque lecture vérifie aussi le fichier.
+- La partie est préparée à l'ouverture de l'écran de lecture, avec les textes actuels de l'éditeur ; elle est oubliée à la fermeture.
+
+#### 15.9.2 Fichiers
+
+```
+lib/play/
+  PlayerScene.ts           Type de la scène affichée
+  StoryPlayer.ts           Lecture d'une histoire inkjs : scène courante, choix, précédent, recommencer
+  StoryPlayer.test.ts
+hooks/useStoryPlayer.ts    Prépare la partie (écriture, compilation) et expose la scène et les actions
+components/play/
+  AdventureActions.tsx (+ .module.css)   Section « Votre aventure » : Jouer, Exporter, message de blocage
+  PlayDialog.tsx (+ .module.css)         Bouton Jouer et écran de lecture plein écran
+components/export/ExportDialog.tsx       Ne garde que le bouton et la fenêtre d'export
+```
+
+#### 15.9.3 `StoryPlayer`
+
+- **Scène courante** : `story.ContinueMaximally()` lit tout le texte jusqu'aux choix. Le titre vient de l'étiquette `scene_title` de la scène (les étiquettes globales, comme le titre de l'aventure, sont ignorées). Le texte est découpé en **paragraphes** (une ligne Ink = un paragraphe, lignes vides retirées). Les choix sont les textes de `story.currentChoices`. Une scène sans choix est une **fin**.
+- **`choose(index)`** : sauvegarde l'état de l'histoire (`story.state.ToJson()`) sur une pile, choisit, puis lit la scène suivante. Un indice hors des choix ne fait rien.
+- **`back()`** : reprend le dernier état de la pile (`story.state.LoadJson`) et la scène affichée à ce moment-là. Sans état, ne fait rien.
+- **`restart()`** : `story.ResetState()`, pile vidée, scène de départ.
+- **`canGoBack`** : la pile n'est pas vide (faux sur la scène de départ).
+- Les scènes affichées sont gardées avec la pile : reculer n'a pas à rejouer le texte.
+
+#### 15.9.4 Interface
+
+- **Section « Votre aventure »** (`AdventureActions`) : **Jouer** puis **Exporter en .ink**. Les deux sont inactifs tant que le bandeau de F5 est en erreur, avec un seul message : « Corrigez les erreurs signalées pour jouer ou exporter. »
+- **Écran de lecture** : `<dialog>` ouvert avec `showModal()`, en plein écran (fond opaque) : le graphe et le panneau latéral ne sont plus visibles ni atteignables au clavier.
+  - En haut : titre de l'aventure (petit) ; puis titre de la scène (`h2`), paragraphes du texte.
+  - Choix : une liste de boutons ; sur une fin, la mention « ⚑ Fin » à la place.
+  - En bas : **Précédent**, **Recommencer** (inactifs sur la scène de départ), **Quitter**. Échap quitte aussi.
+  - À chaque changement de scène, le focus va sur le titre de la scène (`tabIndex={-1}`) : un lecteur d'écran lit la nouvelle scène.
+  - Pendant la compilation : « Préparation de la lecture… ». En cas d'échec (ne devrait pas arriver, Jouer étant inactif si une règle est cassée) : « La lecture n'a pas pu démarrer : » et les erreurs.
+- **Quitter** ferme l'écran : l'éditeur n'a pas été touché, graphe et textes sont inchangés.
+
+#### 15.9.5 Tests
+
+| Fichier | Cas principaux |
+|---|---|
+| `StoryPlayer.test.ts` | Départ : titre, texte, choix, pas de retour possible ; chaque choix mène à sa cible ; les deux fins atteintes, sans choix ; Précédent remonte scène par scène jusqu'au départ, puis ne fait plus rien ; Recommencer depuis une fin ; indice de choix invalide ignoré ; texte sur plusieurs lignes → plusieurs paragraphes |
+
+**Test fonctionnel à faire de ton côté** :
+1. Générer : Jouer et Exporter apparaissent dans « Votre aventure ».
+2. Jouer : l'écran couvre tout, la scène de départ est affichée, Précédent et Recommencer sont inactifs.
+3. Suivre des choix jusqu'à une fin : « ⚑ Fin », aucun choix.
+4. Précédent plusieurs fois : retour scène par scène jusqu'au départ. Recommencer depuis une fin : retour au départ.
+5. Atteindre l'autre fin.
+6. Quitter (ou Échap) : retour à l'édition, graphe et textes inchangés.
+7. Vider un texte : Jouer est inactif ; modifier un texte puis Jouer : le nouveau texte est affiché.
+
+#### 15.9.6 Commits prévus
+
+1. `docs: specify F6 technical design`
+2. `feat(play): add StoryPlayer`
+3. `test(play): cover playing, going back and restarting`
+4. `feat(play): add the play screen and the adventure actions`
