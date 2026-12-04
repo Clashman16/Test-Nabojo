@@ -1,4 +1,21 @@
+import type { TextFieldKind } from "@/lib/adventure/text/TextField";
+import { TEXT_LIMITS } from "@/lib/adventure/text/textLimits";
 import type { GenerationRequest } from "@/lib/generation/GenerationRequest";
+
+/** Share of each limit (R14) given to the model: it often writes a little more than asked. */
+const PROMPT_LIMIT_SHARE = 0.8;
+
+/** Length limits stated in the prompt, below the real ones (R14). */
+export const PROMPT_LIMITS: Readonly<Record<TextFieldKind, number>> = {
+  adventureTitle: promptLimit("adventureTitle"),
+  sceneTitle: promptLimit("sceneTitle"),
+  sceneText: promptLimit("sceneText"),
+  choiceText: promptLimit("choiceText"),
+};
+
+function promptLimit(kind: TextFieldKind): number {
+  return Math.floor(TEXT_LIMITS[kind].maxLength * PROMPT_LIMIT_SHARE);
+}
 
 /** Instructions sent to the model with every idea (functional specifications, section 3). */
 export const ADVENTURE_INSTRUCTIONS = `You write short interactive "choose your own adventure" stories.
@@ -28,8 +45,13 @@ Invalid structures (never do this):
 - scene_2 -> scene_1, ending_1   (loop: a choice never leads back to a lower number)
 
 Texts
-- The adventure has a title. Every scene has a short title and a narrative text of 2 to 4 sentences. Every choice has a short text.
+- The adventure has a title. Every scene has a short title and a short narrative text of 1 to 3 sentences. Every choice has a short text.
 - No text may be empty.
+- Length limits, spaces included (stay well below them):
+  - adventure title: at most ${PROMPT_LIMITS.adventureTitle} characters, on one line;
+  - scene title: at most ${PROMPT_LIMITS.sceneTitle} characters, on one line;
+  - scene text: at most ${PROMPT_LIMITS.sceneText} characters, without line breaks;
+  - choice text: at most ${PROMPT_LIMITS.choiceText} characters, on one line.
 - Never use these characters or sequences, they have a meaning in the Ink language: -> <- <> // /* # { } \\ [ ]
 - Never start a line with - * + = or ~.
 

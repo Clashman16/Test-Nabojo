@@ -15,7 +15,8 @@ export type RuleId =
   | "R10"
   | "R11"
   | "R12"
-  | "R13";
+  | "R13"
+  | "R14";
 
 /** A broken rule, located on a scene or a choice when relevant. */
 export interface ValidationIssue {

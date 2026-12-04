@@ -10,9 +10,10 @@ import { NonEmptyTextsRule } from "@/lib/adventure/rules/NonEmptyTextsRule";
 import { ReachabilityRule } from "@/lib/adventure/rules/ReachabilityRule";
 import { SceneCountRule } from "@/lib/adventure/rules/SceneCountRule";
 import { SceneReferencesRule } from "@/lib/adventure/rules/SceneReferencesRule";
+import { TextLengthsRule } from "@/lib/adventure/rules/TextLengthsRule";
 
 /**
- * Checker of an edited adventure (F5): references, then rules R1 to R12.
+ * Checker of an edited adventure (F5): references, then rules R1 to R12 and R14.
  * R5 and R6 only allow something; R13 (language) is checked by the generation service.
  */
 export function createAdventureChecker(): AdventureChecker {
@@ -29,6 +30,7 @@ export function createAdventureChecker(): AdventureChecker {
       new EndingChoicesRule(),
       new NonEmptyTextsRule(),
       new InkSafeTextsRule(),
+      new TextLengthsRule(),
     ],
     ["R5", "R6"],
   );

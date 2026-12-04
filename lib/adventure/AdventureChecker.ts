@@ -21,10 +21,11 @@ const RULE_ORDER: readonly RuleId[] = [
   "R11",
   "R12",
   "R13",
+  "R14",
 ];
 
 /** Text rules: already reported on the fields, not on the cards. */
-const TEXT_RULE_IDS: readonly RuleId[] = ["R11", "R12"];
+const TEXT_RULE_IDS: readonly RuleId[] = ["R11", "R12", "R14"];
 
 /**
  * Checks an adventure against every rule and reports the state of each one (F5).

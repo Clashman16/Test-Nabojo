@@ -16,6 +16,7 @@ export const RULE_DESCRIPTIONS: Readonly<Record<RuleId, string>> = {
   R11: "Aucun texte vide",
   R12: "Aucun caractère spécial d'Ink",
   R13: "Aventure rédigée dans la langue de l'idée",
+  R14: "Chaque texte tient dans son champ",
 };
 
 /** Problem shown on a scene card, when a structure rule is broken for this scene. */
