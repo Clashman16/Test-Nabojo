@@ -1,19 +1,19 @@
 name: CI
 
-# Vérifie qu'une Pull Request vers main ne casse pas le programme une fois fusionnée.
-# GitHub teste le résultat de la fusion (branche de la PR + main à jour).
-# Les vérifications de forme (Prettier, ESLint, types) se font en local : npm run verify.
-# Aucun déploiement, aucun secret : les tests utilisent un faux LLM.
+# Checks that a pull request to main does not break the program once merged.
+# GitHub tests the merge result (pull request branch + up-to-date main).
+# Form checks (Prettier, ESLint, types) run locally: npm run verify.
+# No deployment, no secret: the tests use a fake LLM.
 on:
   pull_request:
     branches: [main]
   workflow_dispatch:
 
-# Jeton GitHub en lecture seule (moindre privilège)
+# Read-only GitHub token (least privilege)
 permissions:
   contents: read
 
-# Un nouveau push sur une PR annule l'exécution précédente devenue inutile.
+# A new push to a pull request cancels the outdated run.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -23,28 +23,28 @@ env:
 
 jobs:
   verify:
-    # Nom du check à exiger dans la règle de protection de main
+    # Name of the check to require in the ruleset protecting main
     name: verify
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Récupération du code (résultat de la fusion)
+      - name: Check out the code (merge result)
         uses: actions/checkout@v6
 
-      - name: Installation de Node.js 24
+      - name: Set up Node.js 24
         uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
 
-      # Installe exactement les versions de package-lock.json
-      - name: Installation des dépendances verrouillées
+      # Installs the exact versions of package-lock.json
+      - name: Install the locked dependencies
         run: npm ci
 
-      # Tests de non-régression : toute la suite
-      - name: Tests automatisés
+      # Non-regression tests: the whole suite
+      - name: Run the tests
         run: npm test
 
-      # Compilation de toute l'application (inclut la vérification des types de l'application)
-      - name: Compilation de l'application
+      # Builds the whole application (includes type checking of the application)
+      - name: Build the application
         run: npm run build
