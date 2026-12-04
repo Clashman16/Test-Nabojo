@@ -180,8 +180,8 @@ Le graphe montre la structure de l'aventure : scènes, choix et fins.
 - Zoom et déplacement de la vue entière autorisés.
 - Les textes affichés sont éditables (F4).
 - **Le graphe occupe toute la page**, pour que ses textes soient lisibles sans trop zoomer. Le titre de l'application, la consigne, le champ d'idée, les boutons de génération et les messages sont dans un **panneau latéral** posé sur le graphe, à gauche, sur toute la hauteur.
-- Un bouton unique **Masquer le panneau** / **Afficher le panneau**, en haut à droite du panneau, le range sur la gauche ou le déploie ; son libellé suit l'état du panneau. Panneau rangé, seul ce bouton reste visible, au bord gauche de la fenêtre.
-- L'auteur élargit ou rétrécit le panneau en faisant glisser son bord droit (largeur bornée).
+- Un bouton unique **Masquer le panneau** / **Afficher le panneau**, en haut à droite du panneau, le rabat sur la gauche ou le déploie à sa largeur par défaut ; son libellé suit l'état du panneau. Panneau rabattu, il reste une bande étroite contre le bord gauche, avec ce bouton à côté.
+- L'auteur étire ou rétrécit le panneau en faisant glisser son bord droit, y compris depuis la bande du panneau rabattu. La largeur ne dépasse jamais la largeur par défaut (celle de l'ouverture de la page). Relâché trop étroit pour être lu, le panneau se rabat.
 - Sans graphe, le panneau est toujours visible et ce bouton est inactif (grisé).
 
 **Ne fait pas**
@@ -195,8 +195,9 @@ Le graphe montre la structure de l'aventure : scènes, choix et fins.
 - Départ et fins sont reconnaissables sans lire les textes.
 - Aucune carte ni flèche ne peut être déplacée ; zoomer et déplacer la vue ne modifie pas la disposition.
 - Le graphe remplit la fenêtre sans faire défiler la page ; le panneau d'idée est par-dessus.
-- Masquer le panneau le range sur la gauche et découvre tout le graphe ; Afficher le panneau le déploie avec l'idée intacte ; le libellé du bouton change à chaque clic.
-- Faire glisser le bord droit du panneau change sa largeur, entre une largeur minimale et une largeur maximale ; le graphe ne bouge pas.
+- Masquer le panneau le rabat sur la gauche et découvre le graphe ; Afficher le panneau le déploie à sa largeur par défaut avec l'idée intacte ; le libellé du bouton change à chaque clic.
+- Tirer la bande du panneau rabattu le déploie ; faire glisser son bord droit change sa largeur sans jamais dépasser la largeur par défaut ; le relâcher trop étroit le rabat ; le graphe ne bouge pas.
+- Sans aventure, le panneau ne peut pas être rabattu, ni par le bouton, ni en le faisant glisser.
 - Avant la première aventure, le panneau est visible et le bouton est inactif.
 
 ---
