@@ -924,63 +924,69 @@ Nouvelle aventure  ──► generateAdventure(idée)                      comme
 4. `test(generation): cover refinement requests and prompt input`
 5. `feat(idea): add refine and new adventure buttons`
 
-### 15.5 Correctif : graphe en pleine page et panneau superposé
+### 15.5 Correctif : graphe en pleine page et panneau latéral
 
 Issue [#14](https://github.com/Clashman16/Test-Nabojo/issues/14) (Bug P1), branche `fix/full-page-graph-overlay`. Modifie F3.
 
 #### 15.5.1 Disposition
 
 ```
-┌──────────────────────────────────────────── fenêtre ──┐
-│ ┌─ panneau ────────────┐   Titre de l'aventure  [Masquer le panneau] │
-│ │ Mini-aventure à choix│                                              │
-│ │ consigne             │          graphe en pleine page               │
-│ │ [idée          ]     │        (fond de toute la fenêtre)            │
-│ │ [Affiner] [Nouvelle] │                                              │
-│ │ statut / erreur      │                                              │
-│ └──────────────────────┘                                              │
-│ [+][−][⛶]                                              React Flow    │
-└───────────────────────────────────────────────────────────────────────┘
+Panneau déployé                                     Panneau rangé
+┌─ panneau ──────────[Masquer le panneau]┐║         ┌[Afficher le panneau]──────────────┐
+│ Mini-aventure à choix                  │║         │                                   │
+│ consigne                               │║ ◄─►     │     graphe en pleine page         │
+│ [idée              ]                   │║ bord    │                                   │
+│ [Affiner] [Nouvelle aventure]          │║ à tirer │                                   │
+│ statut / erreur                        │║         │                                   │
+└────────────────────────────────────────┘║         └───────────────────────────────────┘
+        graphe en pleine page derrière
 ```
 
-- **Graphe** : calque qui remplit toute la fenêtre (`position: fixed; inset: 0`), sans défilement de la page. Sans aventure, ce calque est un fond vide.
-- **Titre de l'aventure** : bandeau en haut au centre, posé sur le graphe avec le composant `Panel` de React Flow.
-- **Panneau** : carte en haut à gauche (largeur maximale 30 rem, fond opaque, ombre), qui défile elle-même si la fenêtre est basse. Il contient le titre de l'application, la consigne, `IdeaForm` et `GenerationStatus`.
-- **Bouton Masquer / Afficher** : en haut à droite, toujours visible, même panneau masqué. `aria-expanded` et `aria-controls` annoncent l'état aux lecteurs d'écran.
-- **Boutons de zoom** : en bas à gauche, sous le panneau.
-
-Le panneau masqué reste monté (attribut `hidden`) : l'idée saisie n'est pas perdue.
+- **Graphe** : calque qui remplit toute la fenêtre (`position: fixed; inset: 0`), sans défilement de la page. Sans aventure, ce calque est un fond vide. Il ne bouge jamais quand le panneau s'ouvre, se ferme ou change de largeur.
+- **Titre de l'aventure** : bandeau en haut au centre, posé sur le graphe avec le composant `Panel` de React Flow ; le cadrage réserve sa place en haut.
+- **Panneau latéral** : à gauche, sur toute la hauteur, fond opaque, ombre. Son contenu (titre de l'application, consigne, `IdeaForm`, `GenerationStatus`) défile si la fenêtre est basse.
+- **Bouton Masquer / Afficher** : en haut à droite du panneau. Panneau rangé, il dépasse de son bord droit et reste visible au bord gauche de la fenêtre. `aria-expanded` et `aria-controls` annoncent l'état aux lecteurs d'écran.
+- **Rangement** : le panneau glisse vers la gauche (`transform: translateX(-100%)`, transition de 250 ms). Son contenu reste monté, l'idée n'est donc pas perdue ; il est marqué `inert` pour ne plus recevoir le focus clavier.
+- **Largeur** : 480 px par défaut, réglable en faisant glisser le bord droit, entre 320 px et 70 % de la fenêtre. La poignée est aussi utilisable au clavier (flèches gauche et droite, pas de 16 px) et annoncée comme séparateur (`role="separator"`). Panneau rangé, la poignée est cachée.
+- **Boutons de zoom** : en haut à droite de la fenêtre, pour ne pas passer sous le panneau.
 
 #### 15.5.2 Composants
 
 ```
 app/page.tsx                      Passe le titre et la consigne (rendus côté serveur) à AdventureStudio
-components/AdventureStudio.tsx    Assemble le calque du graphe, le panneau et le bouton
+components/AdventureStudio.tsx    Assemble le calque du graphe et le panneau
 components/layout/
-  OverlayPanel.tsx (+ .module.css)    Panneau superposé
-  OverlayToggle.tsx (+ .module.css)   Bouton Masquer / Afficher le panneau
-hooks/useOverlayVisibility.ts     État du panneau
+  OverlayPanel.tsx (+ .module.css)        Panneau latéral : rangement, largeur, bouton, poignée
+  OverlayToggle.tsx (+ .module.css)       Bouton Masquer / Afficher le panneau
+  PanelResizeHandle.tsx (+ .module.css)   Poignée du bord droit (souris, tactile, clavier)
+hooks/useOverlayVisibility.ts     Panneau déployé ou rangé
+hooks/usePanelWidth.ts            Largeur du panneau pendant le glissement
 lib/layout/overlayVisibility.ts   Règle pure : visible et bouton actif selon la présence d'une aventure
+lib/layout/panelWidth.ts          Règle pure : largeur bornée selon la largeur de la fenêtre
 components/graph/AdventureGraphView   Remplit son conteneur ; titre dans un Panel React Flow
 ```
 
 **`overlayVisibility(hasAdventure, isHiddenByAuthor)`** renvoie `{ isVisible, canToggle }` :
 - sans aventure : visible, bouton inactif (le choix de l'auteur est ignoré) ;
-- avec une aventure : visible sauf si l'auteur l'a masqué, bouton actif.
+- avec une aventure : visible sauf si l'auteur l'a rangé, bouton actif.
 
-**`useOverlayVisibility(hasAdventure)`** garde `isHiddenByAuthor` et expose `toggle()`.
+**`clampPanelWidth(width, viewportWidth)`** borne une largeur entre `MIN_PANEL_WIDTH` (320 px) et 70 % de la fenêtre (jamais moins que le minimum).
+
+**`usePanelWidth()`** garde la largeur, suit le pointeur pendant le glissement (événements `pointer`, souris et tactile) et gère les flèches du clavier. Pendant le glissement, l'animation est coupée et la sélection de texte bloquée.
 
 #### 15.5.3 Tests
 
 | Fichier | Cas principaux |
 |---|---|
-| `overlayVisibility.test.ts` | Sans aventure : visible et bouton inactif, même si l'auteur avait masqué ; avec aventure : visible et bouton actif ; masqué par l'auteur : caché et bouton actif |
+| `overlayVisibility.test.ts` | Sans aventure : visible et bouton inactif, même si l'auteur avait rangé le panneau ; avec aventure : visible et bouton actif ; rangé par l'auteur : caché et bouton actif |
+| `panelWidth.test.ts` | Largeur dans les bornes conservée ; trop petite → minimum ; trop grande → 70 % de la fenêtre ; fenêtre très étroite → minimum |
 
 **Test fonctionnel à faire de ton côté** :
-1. Page vide : le panneau est visible, le bouton « Masquer le panneau » est grisé.
+1. Page vide : le panneau est déployé, le bouton « Masquer le panneau » est grisé, en haut à droite du panneau.
 2. Générer : le graphe remplit la fenêtre derrière le panneau, ses textes sont lisibles sans zoomer.
-3. Masquer le panneau : tout le graphe est visible, le bouton devient « Afficher le panneau ». L'afficher : l'idée est toujours là.
-4. Fenêtre réduite en hauteur : le panneau défile, la page non.
+3. Masquer le panneau : il glisse vers la gauche, seul « Afficher le panneau » reste visible ; l'afficher : il revient avec l'idée intacte.
+4. Faire glisser le bord droit du panneau : il s'élargit ou se rétrécit, sans dépasser les bornes ; le graphe ne bouge pas.
+5. Fenêtre réduite en hauteur : le contenu du panneau défile, la page non.
 
 #### 15.5.4 Commits prévus
 
@@ -989,3 +995,7 @@ components/graph/AdventureGraphView   Remplit son conteneur ; titre dans un Pane
 3. `test(layout): cover overlay visibility`
 4. `feat(layout): add OverlayPanel and OverlayToggle`
 5. `feat(graph): show the graph full page behind the overlay panel`
+6. `docs: specify the sliding and resizable side panel`
+7. `feat(layout): add panel width rule and resize hook`
+8. `test(layout): cover panel width bounds`
+9. `feat(layout): slide the panel to the left and resize it from its edge`
