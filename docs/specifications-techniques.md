@@ -1417,3 +1417,39 @@ tests/export.e2e.test.ts         Idée → génération (faux LLM) → export �
 2. `feat(ink): add StoryExplorer and count all visits`
 3. `test(ink): cover branch exploration and its failures`
 4. `test: add the end-to-end export test`
+
+### 15.11 F9 Avertissement avant de quitter
+
+Issue [#27](https://github.com/Clashman16/Test-Nabojo/issues/27), branche `feature/f9-leave-warning`.
+
+#### 15.11.1 Fonctionnement
+
+- Juste avant de recharger ou fermer la page, le navigateur envoie l'événement `beforeunload`. Si la page l'annule (`preventDefault()`), le navigateur affiche sa propre confirmation.
+- Le texte de la confirmation est celui du navigateur : les navigateurs ignorent tout message personnalisé.
+- Chrome ne l'affiche que si l'utilisateur a déjà interagi avec la page ; c'est toujours le cas ici, car générer une aventure demande un clic.
+- La confirmation est active dès qu'une aventure est affichée, modifiée ou non : l'aventure n'est jamais sauvegardée.
+
+#### 15.11.2 Classes
+
+- **`LeaveGuard`** (`lib/browser/LeaveGuard.ts`) : reçoit la cible des événements (`window` dans l'application).
+  - `enable()` s'abonne à `beforeunload` (une seule fois même si appelé deux fois) ;
+  - `disable()` se désabonne ;
+  - le gestionnaire appelle `preventDefault()` et renseigne `returnValue` (anciens navigateurs).
+- **`useLeaveGuard(isActive)`** (`hooks/useLeaveGuard.ts`) : active la garde tant que `isActive` est vrai, la désactive sinon et quand le composant disparaît.
+- **`AdventureStudio`** appelle `useLeaveGuard(hasAdventure)`.
+
+#### 15.11.3 Tests
+
+| Fichier | Cas principaux |
+|---|---|
+| `LeaveGuard.test.ts` | Garde activée : `beforeunload` annulé. Désactivée ou jamais activée : non annulé. Activée deux fois puis désactivée une fois : plus rien d'annulé (un seul abonnement) |
+
+- Les tests tournent sous Node, qui fournit `EventTarget` et `Event` : aucun navigateur n'est nécessaire.
+- **Vérification manuelle** : sans aventure, recharger ne demande rien ; avec une aventure, la confirmation apparaît ; un export (téléchargement) ne la déclenche pas.
+
+#### 15.11.4 Commits prévus
+
+1. `docs: specify F9 technical design`
+2. `feat(browser): add LeaveGuard`
+3. `test(browser): cover LeaveGuard`
+4. `feat: warn before leaving with an adventure shown`
