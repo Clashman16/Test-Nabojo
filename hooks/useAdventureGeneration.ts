@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useRef } from "react";
 import { generateAdventure } from "@/app/actions/generate-adventure";
+import type { Adventure } from "@/lib/adventure/Adventure";
 import type { RefinementBase } from "@/lib/generation/GenerationRequest";
 import type { GenerationErrorCode } from "@/lib/generation/GenerationResult";
 
@@ -17,6 +18,8 @@ type GenerationMode = "refine" | "new";
 interface GenerationCall {
   readonly idea: string;
   readonly mode: GenerationMode;
+  /** When refining: the adventure with the author's texts, sent instead of the generated one. */
+  readonly edited?: Adventure;
 }
 
 const INITIAL_STATE: GenerationState = { base: null, error: null };
@@ -31,10 +34,16 @@ export function useAdventureGeneration() {
   const [state, dispatch, isGenerating] = useActionState(
     async (
       previous: GenerationState,
-      { idea, mode }: GenerationCall,
+      { idea, mode, edited }: GenerationCall,
     ): Promise<GenerationState> => {
       try {
-        const base = mode === "refine" ? previous.base : null;
+        const base =
+          mode === "refine" && previous.base !== null
+            ? {
+                idea: previous.base.idea,
+                adventure: edited ?? previous.base.adventure,
+              }
+            : null;
         const result = await generateAdventure(idea, base ?? undefined);
         return result.ok
           ? { base: { idea, adventure: result.adventure }, error: null }
@@ -62,8 +71,12 @@ export function useAdventureGeneration() {
     adventure: state.base?.adventure ?? null,
     error: state.error,
     isGenerating,
-    /** Reworks the current adventure from the idea (or generates one if there is none yet). */
-    refine: (idea: string) => run({ idea, mode: "refine" }),
+    /**
+     * Reworks the current adventure from the idea (or generates one if there is none yet).
+     * `edited` carries the author's texts, so that the model keeps them.
+     */
+    refine: (idea: string, edited?: Adventure) =>
+      run({ idea, mode: "refine", edited }),
     /** Generates a completely new adventure, ignoring the current one. */
     generateNew: (idea: string) => run({ idea, mode: "new" }),
   };

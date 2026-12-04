@@ -16,6 +16,8 @@ type IdeaFormProps = {
   hasAdventure?: boolean;
   /** True while the idea is being processed: the Generate button is disabled. */
   isSubmitting?: boolean;
+  /** Message explaining why the adventure cannot be refined (e.g. texts with errors); null if it can. */
+  refineBlockedReason?: string | null;
   /** Validation rules; the default instance allows 1,000 characters. */
   validator?: IdeaValidator;
 };
@@ -29,6 +31,7 @@ export function IdeaForm({
   onSubmitNew,
   hasAdventure = false,
   isSubmitting = false,
+  refineBlockedReason = null,
   validator = DEFAULT_VALIDATOR,
 }: IdeaFormProps) {
   const [idea, setIdea] = useState("");
@@ -36,6 +39,8 @@ export function IdeaForm({
   const fieldId = useId();
   const counterId = useId();
   const errorId = useId();
+  const blockedId = useId();
+  const isRefineBlocked = hasAdventure && refineBlockedReason !== null;
 
   // Derived from the current text at each render: no extra state needed
   const validation = validator.validate(idea);
@@ -46,7 +51,7 @@ export function IdeaForm({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     // Prevents the browser from reloading the page
     event.preventDefault();
-    if (validation.isValid && !isSubmitting) {
+    if (validation.isValid && !isSubmitting && !isRefineBlocked) {
       setLastAction("main");
       onSubmit(validator.normalize(idea));
     }
@@ -90,7 +95,12 @@ export function IdeaForm({
         </p>
       )}
       <div className={styles.actions}>
-        <button type="submit" className={styles.submit} disabled={isDisabled}>
+        <button
+          type="submit"
+          className={styles.submit}
+          disabled={isDisabled || isRefineBlocked}
+          aria-describedby={isRefineBlocked ? blockedId : undefined}
+        >
           {isSubmitting && lastAction === "main" ? waitingLabel : mainLabel}
         </button>
         {hasAdventure && onSubmitNew !== undefined && (
@@ -106,6 +116,11 @@ export function IdeaForm({
           </button>
         )}
       </div>
+      {isRefineBlocked && (
+        <p id={blockedId} className={styles.error}>
+          {refineBlockedReason}
+        </p>
+      )}
     </form>
   );
 }
