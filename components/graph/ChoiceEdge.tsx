@@ -1,5 +1,6 @@
 import { BaseEdge, EdgeLabelRenderer, type EdgeProps } from "@xyflow/react";
 import { EditableText } from "@/components/editor/EditableText";
+import { useI18n } from "@/components/i18n/I18nContext";
 import type { ChoiceFlowEdge } from "@/components/graph/toFlowElements";
 import { CHOICE_LABEL_SIZE } from "@/lib/graph/graphDimensions";
 import { arrowPath } from "@/lib/graph/arrowPath";
@@ -12,6 +13,7 @@ export function ChoiceEdge({
   data,
   markerEnd,
 }: EdgeProps<ChoiceFlowEdge>) {
+  const { messages } = useI18n();
   if (data === undefined) {
     return null;
   }
@@ -37,7 +39,7 @@ export function ChoiceEdge({
         >
           <EditableText
             field={{ kind: "choiceText", sceneId: source, choiceId: id }}
-            label="Texte du choix"
+            label={messages.graph.choiceText}
             className={styles.text}
             wrapperClassName={styles.textWrapper}
             messagePlacement="bubble"

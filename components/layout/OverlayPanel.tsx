@@ -11,6 +11,8 @@ interface OverlayPanelProps {
   readonly id: string;
   /** Without an adventure the panel cannot be folded: there is nothing behind it. */
   readonly hasAdventure: boolean;
+  /** Shown next to the toggle button while the panel is open (the language selector). */
+  readonly toolbar?: ReactNode;
   readonly children: ReactNode;
 }
 
@@ -22,6 +24,7 @@ interface OverlayPanelProps {
 export function OverlayPanel({
   id,
   hasAdventure,
+  toolbar,
   children,
 }: OverlayPanelProps) {
   const panel = useSidePanel(hasAdventure);
@@ -53,13 +56,15 @@ export function OverlayPanel({
         onPointerDown={panel.startResize}
         onKeyDown={panel.resizeWithKeyboard}
       />
-      <OverlayToggle
-        panelId={id}
-        isPanelVisible={!panel.isFolded}
-        isDisabled={!panel.canFold}
-        onToggle={panel.toggle}
-        className={styles.toggle}
-      />
+      <div className={styles.topBar}>
+        {!panel.isFolded && toolbar}
+        <OverlayToggle
+          panelId={id}
+          isPanelVisible={!panel.isFolded}
+          isDisabled={!panel.canFold}
+          onToggle={panel.toggle}
+        />
+      </div>
     </aside>
   );
 }

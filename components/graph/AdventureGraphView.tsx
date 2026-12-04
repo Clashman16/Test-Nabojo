@@ -14,6 +14,7 @@ import {
   AdventureEditingContext,
 } from "@/components/editor/AdventureEditingContext";
 import { EditableText } from "@/components/editor/EditableText";
+import { useI18n } from "@/components/i18n/I18nContext";
 import { RuleBanner } from "@/components/rules/RuleBanner";
 import { ChoiceEdge } from "@/components/graph/ChoiceEdge";
 import { SceneNode } from "@/components/graph/SceneNode";
@@ -62,6 +63,17 @@ export function AdventureGraphView({
   loaded,
   editing,
 }: AdventureGraphViewProps) {
+  const { messages } = useI18n();
+  const controls = messages.graph.controls;
+  const ariaLabels = useMemo(
+    () => ({
+      "controls.ariaLabel": controls.panel,
+      "controls.zoomIn.ariaLabel": controls.zoomIn,
+      "controls.zoomOut.ariaLabel": controls.zoomOut,
+      "controls.fitView.ariaLabel": controls.fitView,
+    }),
+    [controls],
+  );
   // Computed once per generated adventure: typing never rebuilds the cards and arrows
   // (React Flow would re-create the choice labels and the field would lose the focus)
   const { nodes, edges } = useMemo(
@@ -71,9 +83,10 @@ export function AdventureGraphView({
 
   return (
     <AdventureEditingContext value={editing}>
-      <section className={styles.view} aria-label="Graphe de l'aventure">
+      <section className={styles.view} aria-label={messages.graph.label}>
         <ReactFlow
           key={graphKeyOf(loaded)}
+          ariaLabelConfig={ariaLabels}
           nodes={nodes}
           edges={edges}
           nodeTypes={NODE_TYPES}
@@ -97,7 +110,7 @@ export function AdventureGraphView({
           <Panel position="top-center">
             <EditableText
               field={{ kind: "adventureTitle" }}
-              label="Titre de l'aventure"
+              label={messages.graph.adventureTitle}
               className={styles.titleField}
               wrapperClassName={styles.title}
             />

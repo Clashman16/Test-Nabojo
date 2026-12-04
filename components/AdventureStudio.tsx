@@ -1,23 +1,21 @@
 "use client";
 
-import { useId, useMemo, type ReactNode } from "react";
-import { confirmDiscardEdits } from "@/components/editor/confirmDiscardEdits";
+import { useId, useMemo } from "react";
 import { AdventureGraphView } from "@/components/graph/AdventureGraphView";
 import { AdventureActions } from "@/components/play/AdventureActions";
 import { GenerationStatus } from "@/components/generation/GenerationStatus";
+import { useI18n } from "@/components/i18n/I18nContext";
+import { LanguageSelect } from "@/components/i18n/LanguageSelect";
 import { IdeaForm } from "@/components/idea/IdeaForm";
 import { OverlayPanel } from "@/components/layout/OverlayPanel";
 import { useAdventureEditor } from "@/hooks/useAdventureEditor";
 import { useAdventureGeneration } from "@/hooks/useAdventureGeneration";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
-
-interface AdventureStudioProps {
-  /** Heading and instructions shown at the top of the overlay panel. */
-  readonly children: ReactNode;
-}
+import styles from "./AdventureStudio.module.css";
 
 /** Root client component: the editable graph fills the page, the idea form sits in a side panel above it. */
-export function AdventureStudio({ children }: AdventureStudioProps) {
+export function AdventureStudio() {
+  const { messages } = useI18n();
   const generation = useAdventureGeneration();
   const editor = useAdventureEditor(generation.adventure);
   const panelId = useId();
@@ -40,7 +38,10 @@ export function AdventureStudio({ children }: AdventureStudioProps) {
 
   // A new adventure replaces the edited texts: the author confirms first
   const generateNew = (idea: string) => {
-    if (!editor.isModified || confirmDiscardEdits()) {
+    if (
+      !editor.isModified ||
+      window.confirm(messages.idea.confirmDiscardEdits)
+    ) {
       generation.generateNew(idea);
     }
   };
@@ -50,17 +51,20 @@ export function AdventureStudio({ children }: AdventureStudioProps) {
       {editing !== null && editor.loaded !== null && (
         <AdventureGraphView loaded={editor.loaded} editing={editing} />
       )}
-      <OverlayPanel id={panelId} hasAdventure={hasAdventure}>
-        {children}
+      <OverlayPanel
+        id={panelId}
+        hasAdventure={hasAdventure}
+        toolbar={<LanguageSelect />}
+      >
+        <h1 className={styles.title}>{messages.page.title}</h1>
+        <p className={styles.intro}>{messages.page.intro}</p>
         <IdeaForm
           onSubmit={refine}
           onSubmitNew={generateNew}
           hasAdventure={hasAdventure}
           isSubmitting={generation.isGenerating}
           refineBlockedReason={
-            editor.hasTextErrors
-              ? "Corrigez les textes signalés pour affiner l'aventure."
-              : null
+            editor.hasTextErrors ? messages.idea.refineBlocked : null
           }
         />
         <GenerationStatus

@@ -1,5 +1,5 @@
+import { useI18n } from "@/components/i18n/I18nContext";
 import type { GenerationErrorCode } from "@/lib/generation/GenerationResult";
-import { GENERATION_ERROR_MESSAGES } from "./generationErrorMessages";
 import styles from "./GenerationStatus.module.css";
 
 interface GenerationStatusProps {
@@ -12,18 +12,19 @@ export function GenerationStatus({
   isGenerating,
   error,
 }: GenerationStatusProps) {
+  const { messages } = useI18n();
   if (isGenerating) {
     return (
       <p className={styles.pending} role="status">
         <span className={styles.spinner} aria-hidden="true" />
-        Génération de l&apos;aventure en cours… Cela peut prendre une minute.
+        {messages.generation.pending}
       </p>
     );
   }
   if (error !== null) {
     return (
       <p className={styles.error} role="alert">
-        {GENERATION_ERROR_MESSAGES[error]}
+        {messages.generation.errors[error]}
       </p>
     );
   }

@@ -67,18 +67,33 @@
 }
 
 .details li {
-  display: grid;
-  grid-template-columns: 6rem 3rem 1fr;
-  align-items: baseline;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
 }
 
 .status {
-  font-weight: 700;
+  flex: none;
+  margin-top: 0.1rem;
 }
 
-.ruleId {
-  color: #4b5563;
-  font-weight: 600;
+.icon {
+  vertical-align: -0.2rem;
+  margin-right: 0.25rem;
+}
+
+.note {
+  font-style: italic;
+}
+
+/* Read by screen readers, not shown */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .passed .status {
@@ -90,9 +105,7 @@
   font-weight: 600;
 }
 
-.allowed .status,
-.skipped .status {
+.allowed,
+.skipped {
   color: #6b7280;
-  font-style: italic;
-  font-weight: 400;
 }

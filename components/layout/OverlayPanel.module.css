@@ -44,14 +44,18 @@
   visibility: hidden;
 }
 
-.toggle {
+/* The language selector and the toggle button, side by side at the top right */
+.topBar {
   position: absolute;
   top: 0.75rem;
   right: 0.75rem;
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
 }
 
 /* Folded: the button sticks out of the strip and stays visible */
-.folded .toggle {
+.folded .topBar {
   right: auto;
   left: calc(100% + 0.5rem);
 }

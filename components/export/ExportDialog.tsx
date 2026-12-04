@@ -1,15 +1,9 @@
 "use client";
 
+import { Download, FileDown, X } from "lucide-react";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { FileDownloader } from "@/components/export/FileDownloader";
-import {
-  EXPORT_FAILED_MESSAGE,
-  fileNameErrorMessage,
-} from "@/components/export/exportErrorMessages";
-import {
-  RULE_DESCRIPTIONS,
-  ruleLabel,
-} from "@/components/rules/ruleDescriptions";
+import { useI18n } from "@/components/i18n/I18nContext";
 import type { Adventure } from "@/lib/adventure/Adventure";
 import { createAdventureChecker } from "@/lib/adventure/createAdventureChecker";
 import {
@@ -19,6 +13,7 @@ import {
 import { ExportFileName } from "@/lib/export/ExportFileName";
 import { InkjsCompiler } from "@/lib/ink/InkCompiler";
 import { InkWriter } from "@/lib/ink/InkWriter";
+import { fileNameErrorMessage } from "@/lib/i18n/describe";
 import styles from "./ExportDialog.module.css";
 
 const fileNames = new ExportFileName();
@@ -51,6 +46,8 @@ export function ExportDialog({
   isDisabled,
   describedBy,
 }: ExportDialogProps) {
+  const { messages } = useI18n();
+  const texts = messages.export;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState("");
   const [failure, setFailure] = useState<ExportFailure | null>(null);
@@ -89,7 +86,9 @@ export function ExportDialog({
   };
 
   const nameError =
-    failure?.reason === "fileName" ? fileNameErrorMessage(failure.error) : null;
+    failure?.reason === "fileName"
+      ? fileNameErrorMessage(failure.error, messages)
+      : null;
 
   return (
     <>
@@ -100,7 +99,8 @@ export function ExportDialog({
         aria-describedby={describedBy}
         onClick={open}
       >
-        Exporter en .ink
+        <FileDown aria-hidden="true" size={18} />
+        {texts.open}
       </button>
 
       <dialog
@@ -111,10 +111,10 @@ export function ExportDialog({
       >
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <h2 id={titleId} className={styles.dialogTitle}>
-            Exporter l&apos;aventure
+            {texts.title}
           </h2>
           <label htmlFor={fieldId} className={styles.label}>
-            Nom du fichier
+            {texts.fileName}
           </label>
           <input
             id={fieldId}
@@ -129,8 +129,7 @@ export function ExportDialog({
             spellCheck={false}
           />
           <p id={hintId} className={styles.hint}>
-            L&apos;extension .ink est ajoutée si elle manque. Le fichier va dans
-            le dossier de téléchargement du navigateur.
+            {texts.hint}
           </p>
           {nameError !== null && (
             <p id={nameErrorId} className={styles.error}>
@@ -139,12 +138,12 @@ export function ExportDialog({
           )}
           {failure !== null && failure.reason !== "fileName" && (
             <div role="alert" className={styles.failure}>
-              <p className={styles.error}>{EXPORT_FAILED_MESSAGE}</p>
+              <p className={styles.error}>{texts.failed}</p>
               <ul className={styles.errorList}>
                 {failure.reason === "rules"
                   ? failure.failedRuleIds.map((ruleId) => (
                       <li key={ruleId}>
-                        {ruleLabel(ruleId)} : {RULE_DESCRIPTIONS[ruleId]}
+                        {messages.rules.descriptions[ruleId]}
                       </li>
                     ))
                   : failure.errors.map((error, index) => (
@@ -159,10 +158,12 @@ export function ExportDialog({
               className={styles.primary}
               disabled={isExporting}
             >
-              {isExporting ? "Préparation…" : "Télécharger"}
+              <Download aria-hidden="true" size={18} />
+              {isExporting ? texts.preparing : texts.download}
             </button>
             <button type="button" className={styles.secondary} onClick={close}>
-              Annuler
+              <X aria-hidden="true" size={18} />
+              {texts.cancel}
             </button>
           </div>
         </form>

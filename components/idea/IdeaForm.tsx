@@ -1,8 +1,9 @@
 "use client";
 
+import { FilePlus, Sparkles, WandSparkles } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
+import { useI18n } from "@/components/i18n/I18nContext";
 import { IdeaValidator, MAX_IDEA_LENGTH } from "@/lib/idea/IdeaValidator";
-import { formatCount, IDEA_ERROR_MESSAGES } from "./ideaErrorMessages";
 import styles from "./IdeaForm.module.css";
 
 const DEFAULT_VALIDATOR = new IdeaValidator();
@@ -34,6 +35,7 @@ export function IdeaForm({
   refineBlockedReason = null,
   validator = DEFAULT_VALIDATOR,
 }: IdeaFormProps) {
+  const { messages, formatNumber } = useI18n();
   const [idea, setIdea] = useState("");
   const [lastAction, setLastAction] = useState<SubmitAction>("main");
   const fieldId = useId();
@@ -44,9 +46,11 @@ export function IdeaForm({
 
   // Derived from the current text at each render: no extra state needed
   const validation = validator.validate(idea);
-  const errorMessage = validation.isValid
-    ? null
-    : IDEA_ERROR_MESSAGES[validation.error];
+  // An empty idea only disables the buttons: no message
+  const errorMessage =
+    validation.isValid || validation.error === "EMPTY"
+      ? null
+      : messages.idea.tooLong(formatNumber(MAX_IDEA_LENGTH));
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     // Prevents the browser from reloading the page
@@ -65,13 +69,16 @@ export function IdeaForm({
   };
 
   const isDisabled = !validation.isValid || isSubmitting;
-  const waitingLabel = "Génération en cours…";
-  const mainLabel = hasAdventure ? "Affiner l'aventure" : "Générer";
+  const waitingLabel = messages.idea.generating;
+  const mainLabel = hasAdventure
+    ? messages.idea.refine
+    : messages.idea.generate;
+  const MainIcon = hasAdventure ? WandSparkles : Sparkles;
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
       <label className={styles.label} htmlFor={fieldId}>
-        Votre idée
+        {messages.idea.label}
       </label>
       <textarea
         id={fieldId}
@@ -79,15 +86,17 @@ export function IdeaForm({
         value={idea}
         onChange={(event) => setIdea(event.target.value)}
         rows={8}
-        placeholder="Ex. : Un chat cherche la clé d'un grenier mystérieux…"
+        placeholder={messages.idea.placeholder}
         aria-invalid={errorMessage !== null}
         aria-describedby={
           errorMessage !== null ? `${counterId} ${errorId}` : counterId
         }
       />
       <p id={counterId} className={styles.counter}>
-        {formatCount(validation.length)} / {formatCount(MAX_IDEA_LENGTH)}{" "}
-        caractères
+        {messages.idea.counter(
+          formatNumber(validation.length),
+          formatNumber(MAX_IDEA_LENGTH),
+        )}
       </p>
       {errorMessage !== null && (
         <p id={errorId} className={styles.error}>
@@ -101,6 +110,7 @@ export function IdeaForm({
           disabled={isDisabled || isRefineBlocked}
           aria-describedby={isRefineBlocked ? blockedId : undefined}
         >
+          <MainIcon aria-hidden="true" size={18} />
           {isSubmitting && lastAction === "main" ? waitingLabel : mainLabel}
         </button>
         {hasAdventure && onSubmitNew !== undefined && (
@@ -110,9 +120,10 @@ export function IdeaForm({
             disabled={isDisabled}
             onClick={handleNewAdventure}
           >
+            <FilePlus aria-hidden="true" size={18} />
             {isSubmitting && lastAction === "new"
               ? waitingLabel
-              : "Nouvelle aventure"}
+              : messages.idea.newAdventure}
           </button>
         )}
       </div>

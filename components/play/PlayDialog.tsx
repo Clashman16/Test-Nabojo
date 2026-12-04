@@ -1,6 +1,8 @@
 "use client";
 
+import { ArrowLeft, Flag, LogOut, Play, RotateCcw } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
+import { useI18n } from "@/components/i18n/I18nContext";
 import { useStoryPlayer } from "@/hooks/useStoryPlayer";
 import type { Adventure } from "@/lib/adventure/Adventure";
 import styles from "./PlayDialog.module.css";
@@ -23,6 +25,8 @@ export function PlayDialog({
   isDisabled,
   describedBy,
 }: PlayDialogProps) {
+  const { messages } = useI18n();
+  const texts = messages.play;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const sceneTitleRef = useRef<HTMLHeadingElement>(null);
   const sceneTitleId = useId();
@@ -53,13 +57,14 @@ export function PlayDialog({
         aria-describedby={describedBy}
         onClick={open}
       >
-        ▶ Jouer
+        <Play aria-hidden="true" size={18} />
+        {texts.open}
       </button>
 
       <dialog
         ref={dialogRef}
         className={styles.dialog}
-        aria-label={`Lecture : ${adventure.title}`}
+        aria-label={texts.dialogLabel(adventure.title)}
         // Escape and Quit both close the dialog: the game is forgotten
         onClose={stop}
       >
@@ -68,11 +73,11 @@ export function PlayDialog({
 
           <div className={styles.scene}>
             {state.kind === "preparing" && (
-              <p role="status">Préparation de la lecture…</p>
+              <p role="status">{texts.preparing}</p>
             )}
             {state.kind === "failed" && (
               <div role="alert" className={styles.failure}>
-                <p>La lecture n&apos;a pas pu démarrer :</p>
+                <p>{texts.failed}</p>
                 <ul>
                   {state.errors.map((error, index) => (
                     <li key={index}>{error}</li>
@@ -96,9 +101,12 @@ export function PlayDialog({
                   </p>
                 ))}
                 {scene.isEnding ? (
-                  <p className={styles.ending}>⚑ Fin</p>
+                  <p className={styles.ending}>
+                    <Flag aria-hidden="true" size={20} />
+                    {texts.ending}
+                  </p>
                 ) : (
-                  <ul className={styles.choices} aria-label="Choix">
+                  <ul className={styles.choices} aria-label={texts.choices}>
                     {scene.choices.map((choice, index) => (
                       <li key={index}>
                         <button
@@ -116,14 +124,15 @@ export function PlayDialog({
             )}
           </div>
 
-          <nav className={styles.controls} aria-label="Lecture">
+          <nav className={styles.controls} aria-label={texts.controls}>
             <button
               type="button"
               className={styles.control}
               disabled={state.kind !== "playing" || !state.canGoBack}
               onClick={back}
             >
-              ← Précédent
+              <ArrowLeft aria-hidden="true" size={18} />
+              {texts.previous}
             </button>
             <button
               type="button"
@@ -131,10 +140,12 @@ export function PlayDialog({
               disabled={state.kind !== "playing" || !state.canGoBack}
               onClick={restart}
             >
-              ↺ Recommencer
+              <RotateCcw aria-hidden="true" size={18} />
+              {texts.restart}
             </button>
             <button type="button" className={styles.quit} onClick={quit}>
-              Quitter
+              <LogOut aria-hidden="true" size={18} />
+              {texts.quit}
             </button>
           </nav>
         </div>
