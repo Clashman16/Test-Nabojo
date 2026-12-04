@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Adventure } from "@/lib/adventure/Adventure";
 import { AdventureTextChecker } from "@/lib/adventure/text/AdventureTextChecker";
-import { adventureTextFields } from "@/lib/adventure/text/AdventureTextFields";
+import {
+  adventureTextFields,
+  textOf,
+} from "@/lib/adventure/text/AdventureTextFields";
 import { InkSafeTextRule } from "@/lib/adventure/text/InkSafeTextRule";
 import { NonEmptyTextRule } from "@/lib/adventure/text/NonEmptyTextRule";
 import { textFieldKey } from "@/lib/adventure/text/TextField";
@@ -113,6 +116,15 @@ describe("adventureTextFields", () => {
         text: "Force the lock",
       },
     ]);
+  });
+
+  it("reads the current text of each field, empty for an unknown field", () => {
+    for (const field of adventureTextFields(SAMPLE_ADVENTURE)) {
+      expect(textOf(SAMPLE_ADVENTURE, field.ref)).toBe(field.text);
+    }
+    expect(
+      textOf(SAMPLE_ADVENTURE, { kind: "sceneText", sceneId: "unknown" }),
+    ).toBe("");
   });
 
   it("gives each field a distinct key", () => {

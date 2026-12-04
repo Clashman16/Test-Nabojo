@@ -47,11 +47,9 @@ function graphKeyOf(adventure: Adventure): number {
 }
 
 interface AdventureGraphViewProps {
-  /** The adventure with the author's texts. */
-  readonly adventure: Adventure;
   /** The adventure as generated: its structure gives the layout and the framing. */
   readonly loaded: Adventure;
-  /** Problems of the texts and the way to change them. */
+  /** The author's texts, their problems and the way to change them. */
   readonly editing: AdventureEditing;
 }
 
@@ -60,15 +58,14 @@ interface AdventureGraphViewProps {
  * only the texts can be edited, and the view zoomed and moved.
  */
 export function AdventureGraphView({
-  adventure,
   loaded,
   editing,
 }: AdventureGraphViewProps) {
-  // Computed once per generated adventure: typing never moves the cards
-  const layout = useMemo(() => graphLayout.layout(loaded), [loaded]);
+  // Computed once per generated adventure: typing never rebuilds the cards and arrows
+  // (React Flow would re-create the choice labels and the field would lose the focus)
   const { nodes, edges } = useMemo(
-    () => toFlowElements(layout, adventure),
-    [layout, adventure],
+    () => toFlowElements(graphLayout.layout(loaded)),
+    [loaded],
   );
 
   return (
@@ -99,7 +96,6 @@ export function AdventureGraphView({
           <Panel position="top-center">
             <EditableText
               field={{ kind: "adventureTitle" }}
-              value={adventure.title}
               label="Titre de l'aventure"
               className={styles.titleField}
               wrapperClassName={styles.title}

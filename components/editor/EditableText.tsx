@@ -3,6 +3,7 @@
 import { use, useId } from "react";
 import { AdventureEditingContext } from "@/components/editor/AdventureEditingContext";
 import { textIssueMessage } from "@/components/editor/textIssueMessages";
+import { textOf } from "@/lib/adventure/text/AdventureTextFields";
 import {
   type TextFieldRef,
   textFieldKey,
@@ -11,7 +12,6 @@ import styles from "./EditableText.module.css";
 
 interface EditableTextProps {
   readonly field: TextFieldRef;
-  readonly value: string;
   /** Name of the field for screen readers, e.g. "Texte de la scène". */
   readonly label: string;
   /** Classes of the field itself (font, size). */
@@ -24,20 +24,25 @@ interface EditableTextProps {
 
 /**
  * Multi-line field of one text of the adventure, with the message of its problem.
+ * Its text comes from the editor: the graph is not rebuilt while the author types.
  * The "nodrag nopan nowheel" classes tell React Flow to leave the mouse to the field:
  * selecting text selects it instead of moving the view, the wheel scrolls the field.
  */
 export function EditableText({
   field,
-  value,
   label,
   className = "",
   wrapperClassName = "",
   messagePlacement = "below",
 }: EditableTextProps) {
-  const { issues, editText } = use(AdventureEditingContext);
-  const issue = issues.get(textFieldKey(field));
+  const editing = use(AdventureEditingContext);
   const messageId = useId();
+  if (editing === null) {
+    throw new Error("EditableText must be inside an AdventureEditingContext");
+  }
+  const { adventure, issues, editText } = editing;
+  const value = textOf(adventure, field);
+  const issue = issues.get(textFieldKey(field));
 
   return (
     <div className={`${styles.wrapper} ${wrapperClassName}`}>

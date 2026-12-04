@@ -5,7 +5,7 @@ import { AdventureGraphLayout } from "@/lib/graph/AdventureGraphLayout";
 import { SAMPLE_ADVENTURE } from "@/tests/fixtures/sample-adventure";
 
 const layout = new AdventureGraphLayout().layout(SAMPLE_ADVENTURE);
-const { nodes, edges } = toFlowElements(layout, SAMPLE_ADVENTURE);
+const { nodes, edges } = toFlowElements(layout);
 
 describe("toFlowElements", () => {
   it("creates one scene node per card, at its computed position", () => {
@@ -19,15 +19,7 @@ describe("toFlowElements", () => {
     }
   });
 
-  it("gives each node the title and text of its scene", () => {
-    for (const scene of SAMPLE_ADVENTURE.scenes) {
-      const node = nodes.find((candidate) => candidate.id === scene.id);
-      expect(node?.data.title).toBe(scene.title);
-      expect(node?.data.text).toBe(scene.text);
-    }
-  });
-
-  it("creates one choice edge per arrow, with its text and an arrow head", () => {
+  it("creates one choice edge per arrow, from its scene to its target, with an arrow head", () => {
     expect(edges).toHaveLength(layout.choices.length);
 
     for (const scene of SAMPLE_ADVENTURE.scenes) {
@@ -36,7 +28,6 @@ describe("toFlowElements", () => {
         expect(edge?.type).toBe("choice");
         expect(edge?.source).toBe(scene.id);
         expect(edge?.target).toBe(choice.targetSceneId);
-        expect(edge?.data?.text).toBe(choice.text);
         expect(edge?.markerEnd).toEqual(ARROW_HEAD);
         expect(ARROW_HEAD.type).toBe(MarkerType.ArrowClosed);
       }

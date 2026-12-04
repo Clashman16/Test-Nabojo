@@ -1,10 +1,13 @@
 "use client";
 
 import { createContext } from "react";
+import type { Adventure } from "@/lib/adventure/Adventure";
 import type { TextIssues } from "@/lib/adventure/text/AdventureTextChecker";
 import type { TextFieldRef } from "@/lib/adventure/text/TextField";
 
 export interface AdventureEditing {
+  /** The adventure with the author's texts. */
+  readonly adventure: Adventure;
   /** Problems of the texts, by field key. */
   readonly issues: TextIssues;
   /** Replaces one text of the adventure. */
@@ -15,7 +18,6 @@ export interface AdventureEditing {
  * Gives the cards and labels drawn by React Flow access to the editor,
  * without passing it through every node and edge.
  */
-export const AdventureEditingContext = createContext<AdventureEditing>({
-  issues: new Map(),
-  editText: () => {},
-});
+export const AdventureEditingContext = createContext<AdventureEditing | null>(
+  null,
+);
