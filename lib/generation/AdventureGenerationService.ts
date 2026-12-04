@@ -27,9 +27,17 @@ export class AdventureGenerationService {
         return outcome;
       }
       if (outcome.ideaLanguage !== outcome.adventureLanguage) {
+        console.warn("Generated adventure rejected: language mismatch (R13)", {
+          ideaLanguage: outcome.ideaLanguage,
+          adventureLanguage: outcome.adventureLanguage,
+        });
         return { ok: false, error: "INVALID_ADVENTURE" };
       }
-      if (this.adventureValidator.validate(outcome.adventure).length > 0) {
+      const issues = this.adventureValidator.validate(outcome.adventure);
+      if (issues.length > 0) {
+        console.warn(
+          `Generated adventure rejected: broken rules ${JSON.stringify(issues)}`,
+        );
         return { ok: false, error: "INVALID_ADVENTURE" };
       }
       return { ok: true, adventure: outcome.adventure };
