@@ -19,10 +19,13 @@ export function AdventureStudio({ children }: AdventureStudioProps) {
   const generation = useAdventureGeneration();
   const editor = useAdventureEditor(generation.adventure);
   const panelId = useId();
-  const { adventure, issues, editText } = editor;
+  const { adventure, issues, report, editText } = editor;
   const editing = useMemo(
-    () => (adventure === null ? null : { adventure, issues, editText }),
-    [adventure, issues, editText],
+    () =>
+      adventure === null || report === null
+        ? null
+        : { adventure, issues, report, editText },
+    [adventure, issues, report, editText],
   );
   const hasAdventure = editor.adventure !== null;
 
