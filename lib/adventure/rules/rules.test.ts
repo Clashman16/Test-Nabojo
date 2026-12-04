@@ -7,6 +7,7 @@ import { DistinctTargetsRule } from "@/lib/adventure/rules/DistinctTargetsRule";
 import { EndingChoicesRule } from "@/lib/adventure/rules/EndingChoicesRule";
 import { EndingCountRule } from "@/lib/adventure/rules/EndingCountRule";
 import { NoCycleRule } from "@/lib/adventure/rules/NoCycleRule";
+import { InkSafeTextsRule } from "@/lib/adventure/rules/InkSafeTextsRule";
 import { NonEmptyTextsRule } from "@/lib/adventure/rules/NonEmptyTextsRule";
 import { ReachabilityRule } from "@/lib/adventure/rules/ReachabilityRule";
 import { SceneCountRule } from "@/lib/adventure/rules/SceneCountRule";
@@ -45,6 +46,7 @@ const ALL_RULES: readonly ValidationRule[] = [
   new ReachabilityRule(),
   new EndingChoicesRule(),
   new NonEmptyTextsRule(),
+  new InkSafeTextsRule(),
 ];
 
 describe("adventure rules", () => {
@@ -303,6 +305,36 @@ describe("adventure rules", () => {
 
       expect(rule.check(adventure)).toEqual([
         { ruleId: "R11", sceneId: "scene_3", choiceId: "scene_3-choice-1" },
+      ]);
+    });
+  });
+
+  describe("InkSafeTextsRule", () => {
+    const rule = new InkSafeTextsRule();
+
+    it("reports a forbidden character in the adventure title", () => {
+      expect(rule.check({ ...SAMPLE_ADVENTURE, title: "{Key}" })).toEqual([
+        { ruleId: "R12" },
+      ]);
+    });
+
+    it("reports a forbidden character in a scene text, on its scene", () => {
+      const adventure = withScene("scene_2", (scene) => ({
+        ...scene,
+        text: "Dark\n* hall",
+      }));
+      expect(rule.check(adventure)).toEqual([
+        { ruleId: "R12", sceneId: "scene_2" },
+      ]);
+    });
+
+    it("reports a bracket in a choice text, on its choice", () => {
+      const adventure = withScene("scene_3", (scene) => ({
+        ...scene,
+        choices: [{ ...scene.choices[0], text: "[Leave]" }, scene.choices[1]],
+      }));
+      expect(rule.check(adventure)).toEqual([
+        { ruleId: "R12", sceneId: "scene_3", choiceId: "scene_3-choice-1" },
       ]);
     });
   });
