@@ -2,7 +2,8 @@
 
 import { type KeyboardEvent, use, useId } from "react";
 import { AdventureEditingContext } from "@/components/editor/AdventureEditingContext";
-import { textIssueMessage } from "@/components/editor/textIssueMessages";
+import { useI18n } from "@/components/i18n/I18nContext";
+import { textIssueMessage } from "@/lib/i18n/describe";
 import { textOf } from "@/lib/adventure/text/AdventureTextFields";
 import {
   type TextFieldRef,
@@ -13,7 +14,7 @@ import styles from "./EditableText.module.css";
 
 interface EditableTextProps {
   readonly field: TextFieldRef;
-  /** Name of the field for screen readers, e.g. "Texte de la scène". */
+  /** Name of the field for screen readers, e.g. "Scene text". */
   readonly label: string;
   /** Classes of the field itself (font, size). */
   readonly className?: string;
@@ -36,6 +37,7 @@ export function EditableText({
   wrapperClassName = "",
   messagePlacement = "below",
 }: EditableTextProps) {
+  const { messages } = useI18n();
   const editing = use(AdventureEditingContext);
   const messageId = useId();
   if (editing === null) {
@@ -71,7 +73,7 @@ export function EditableText({
           id={messageId}
           className={`${styles.message} ${styles[messagePlacement]}`}
         >
-          {textIssueMessage(issue)}
+          {textIssueMessage(issue, messages)}
         </p>
       )}
     </div>

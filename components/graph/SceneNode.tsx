@@ -1,25 +1,20 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
+import { Flag, Play, TriangleExclamationPoint } from "lucide-react";
 import { use } from "react";
 import { AdventureEditingContext } from "@/components/editor/AdventureEditingContext";
 import { EditableText } from "@/components/editor/EditableText";
-import { ruleLabel, sceneProblem } from "@/components/rules/ruleDescriptions";
+import { useI18n } from "@/components/i18n/I18nContext";
 import type { SceneFlowNode } from "@/components/graph/toFlowElements";
-import type { SceneKind } from "@/lib/graph/GraphLayout";
+import { sceneProblem } from "@/lib/i18n/describe";
 import styles from "./SceneNode.module.css";
-
-/** Banner shown on top of the start and ending cards: a symbol and a word, not only a colour. */
-const BANNERS: Readonly<Record<SceneKind, string | null>> = {
-  start: "▶ Départ",
-  scene: null,
-  ending: "⚑ Fin",
-};
 
 /**
  * Card of a scene in the graph: its title and text, both editable (F4).
  * A broken structure rule concerning the scene outlines the card and is written on it (F5).
+ * The start and the endings carry a banner: an icon and a word, not only a colour.
  */
 export function SceneNode({ id, data }: NodeProps<SceneFlowNode>) {
-  const banner = BANNERS[data.kind];
+  const { messages } = useI18n();
   const problems =
     use(AdventureEditingContext)?.report.issuesByScene.get(id) ?? [];
 
@@ -34,21 +29,33 @@ export function SceneNode({ id, data }: NodeProps<SceneFlowNode>) {
         isConnectable={false}
         className={styles.handle}
       />
-      {banner !== null && <p className={styles.banner}>{banner}</p>}
+      {data.kind === "start" && (
+        <p className={styles.banner}>
+          <Play aria-hidden="true" size={14} />
+          {messages.graph.start}
+        </p>
+      )}
+      {data.kind === "ending" && (
+        <p className={styles.banner}>
+          <Flag aria-hidden="true" size={14} />
+          {messages.graph.ending}
+        </p>
+      )}
       {problems.map((ruleId) => (
         <p key={ruleId} className={styles.problem}>
-          ⚠ {ruleLabel(ruleId)} : {sceneProblem(ruleId)}
+          <TriangleExclamationPoint aria-hidden="true" size={14} />
+          {sceneProblem(ruleId, messages)}
         </p>
       ))}
       <EditableText
         field={{ kind: "sceneTitle", sceneId: id }}
-        label="Titre de la scène"
+        label={messages.graph.sceneTitle}
         className={styles.title}
         wrapperClassName={styles.titleWrapper}
       />
       <EditableText
         field={{ kind: "sceneText", sceneId: id }}
-        label="Texte de la scène"
+        label={messages.graph.sceneText}
         className={styles.text}
         wrapperClassName={styles.textWrapper}
       />

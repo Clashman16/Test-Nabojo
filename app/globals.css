@@ -47,3 +47,15 @@ a {
     color-scheme: dark;
   }
 }
+
+/* A button with an icon: the icon sits before the text, centred on it */
+button:has(> svg) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+button > svg {
+  flex: none;
+}

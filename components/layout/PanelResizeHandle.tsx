@@ -1,4 +1,5 @@
 import type { KeyboardEvent, PointerEvent } from "react";
+import { useI18n } from "@/components/i18n/I18nContext";
 import {
   DEFAULT_PANEL_WIDTH,
   FOLDED_PANEL_WIDTH,
@@ -23,12 +24,14 @@ export function PanelResizeHandle({
   onPointerDown,
   onKeyDown,
 }: PanelResizeHandleProps) {
+  const { messages } = useI18n();
+
   return (
     <div
       role="separator"
       aria-orientation="vertical"
       aria-controls={panelId}
-      aria-label="Largeur du panneau"
+      aria-label={messages.panel.resize}
       aria-valuenow={width}
       aria-valuemin={FOLDED_PANEL_WIDTH}
       aria-valuemax={DEFAULT_PANEL_WIDTH}

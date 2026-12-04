@@ -83,3 +83,11 @@
   font-size: 0.75rem;
   font-weight: 700;
 }
+
+/* Icon before the words of a banner or a problem */
+.banner,
+.problem {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}

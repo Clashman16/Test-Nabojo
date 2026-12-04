@@ -1,3 +1,5 @@
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useI18n } from "@/components/i18n/I18nContext";
 import styles from "./OverlayToggle.module.css";
 
 interface OverlayToggleProps {
@@ -6,8 +8,6 @@ interface OverlayToggleProps {
   readonly isPanelVisible: boolean;
   readonly isDisabled: boolean;
   readonly onToggle: () => void;
-  /** Placement given by the panel. */
-  readonly className?: string;
 }
 
 /** Single button that hides or shows the side panel; its label follows the panel state. */
@@ -16,18 +16,24 @@ export function OverlayToggle({
   isPanelVisible,
   isDisabled,
   onToggle,
-  className = "",
 }: OverlayToggleProps) {
+  const { messages } = useI18n();
+  const Icon = isPanelVisible ? PanelLeftClose : PanelLeftOpen;
+
   return (
     <button
       type="button"
-      className={`${styles.toggle} ${className}`}
+      className={styles.toggle}
       aria-controls={panelId}
       aria-expanded={isPanelVisible}
+      aria-label={
+        isPanelVisible ? messages.panel.hideLabel : messages.panel.showLabel
+      }
       disabled={isDisabled}
       onClick={onToggle}
     >
-      {isPanelVisible ? "Masquer le panneau" : "Afficher le panneau"}
+      <Icon aria-hidden="true" size={18} />
+      {isPanelVisible ? messages.panel.hide : messages.panel.show}
     </button>
   );
 }

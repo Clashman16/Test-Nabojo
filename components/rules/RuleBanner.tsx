@@ -1,23 +1,29 @@
 "use client";
 
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  CircleDashed,
+  Info,
+  type LucideIcon,
+  X,
+} from "lucide-react";
 import { useId, useState } from "react";
+import { useI18n } from "@/components/i18n/I18nContext";
 import type {
   AdventureReport,
   RuleStatus,
 } from "@/lib/adventure/AdventureReport";
-import { RULE_DESCRIPTIONS, ruleLabel } from "./ruleDescriptions";
 import styles from "./RuleBanner.module.css";
 
-/** Symbol and words of each state: not only a colour. */
-const STATUS_LABELS: Readonly<Record<RuleStatus, string>> = {
-  passed: "✓",
-  failed: "✗",
-  allowed: "autorisation",
-  skipped: "non vérifiée",
+/** Icon of each state; its name is also written for screen readers: not only a colour. */
+const STATUS_ICONS: Readonly<Record<RuleStatus, LucideIcon>> = {
+  passed: Check,
+  failed: X,
+  allowed: Info,
+  skipped: CircleDashed,
 };
-
-const plural = (count: number, word: string) =>
-  `${count} ${word}${count > 1 ? "s" : ""}`;
 
 interface RuleBannerProps {
   readonly report: AdventureReport;
@@ -26,27 +32,33 @@ interface RuleBannerProps {
 /**
  * Banner of the rules (F5): counts of scenes and endings, and whether every rule is followed.
  * Updated on every change; the details list every rule with its state.
+ * Rules are named by their description: their number means nothing to the author.
  */
 export function RuleBanner({ report }: RuleBannerProps) {
+  const { messages } = useI18n();
+  const texts = messages.rules;
   const [isOpen, setIsOpen] = useState(false);
   const detailsId = useId();
   const failedCount = report.failedRuleIds.length;
   const verdict = report.isValid
-    ? "✓ Toutes les règles sont respectées"
+    ? texts.allFollowed
     : failedCount > 0
-      ? `✗ ${plural(failedCount, "règle")} non ${failedCount > 1 ? "respectées" : "respectée"} : ${report.failedRuleIds.map(ruleLabel).join(", ")}`
-      : "✗ Des règles n'ont pas pu être vérifiées";
+      ? texts.broken(failedCount)
+      : texts.unchecked;
+  const VerdictIcon = report.isValid ? Check : X;
+  const ToggleIcon = isOpen ? ChevronUp : ChevronDown;
 
   return (
     <section
       className={`${styles.banner} ${report.isValid ? styles.valid : styles.invalid}`}
-      aria-label="Vérification des règles"
+      aria-label={texts.bannerLabel}
     >
       <div className={styles.summary}>
         {/* Announced by screen readers each time it changes */}
         <p role="status" className={styles.verdict}>
-          {plural(report.sceneCount, "scène")} ·{" "}
-          {plural(report.endingCount, "fin")} · {verdict}
+          {texts.counts(report.sceneCount, report.endingCount)} ·{" "}
+          <VerdictIcon aria-hidden="true" size={16} className={styles.icon} />
+          {verdict}
         </p>
         <button
           type="button"
@@ -55,18 +67,36 @@ export function RuleBanner({ report }: RuleBannerProps) {
           aria-controls={detailsId}
           onClick={() => setIsOpen((open) => !open)}
         >
-          {isOpen ? "Masquer le détail" : "Détails"}
+          <ToggleIcon aria-hidden="true" size={16} />
+          {isOpen ? texts.hideDetails : texts.details}
         </button>
       </div>
       {isOpen && (
         <ul id={detailsId} className={`${styles.details} nowheel`}>
-          {report.rules.map(({ ruleId, status }) => (
-            <li key={ruleId} className={styles[status]}>
-              <span className={styles.status}>{STATUS_LABELS[status]}</span>
-              <span className={styles.ruleId}>{ruleLabel(ruleId)}</span>
-              <span>{RULE_DESCRIPTIONS[ruleId]}</span>
-            </li>
-          ))}
+          {report.rules.map(({ ruleId, status }) => {
+            const StatusIcon = STATUS_ICONS[status];
+            return (
+              <li key={ruleId} className={styles[status]}>
+                <StatusIcon
+                  aria-hidden="true"
+                  size={16}
+                  className={styles.status}
+                />
+                <span>
+                  <span className={styles.visuallyHidden}>
+                    {texts.status[status]}.{" "}
+                  </span>
+                  {texts.descriptions[ruleId]}
+                  {(status === "allowed" || status === "skipped") && (
+                    <span className={styles.note} aria-hidden="true">
+                      {" "}
+                      ({texts.status[status]})
+                    </span>
+                  )}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

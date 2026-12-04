@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { ExportDialog } from "@/components/export/ExportDialog";
+import { useI18n } from "@/components/i18n/I18nContext";
 import { PlayDialog } from "@/components/play/PlayDialog";
 import type { Adventure } from "@/lib/adventure/Adventure";
 import styles from "./AdventureActions.module.css";
@@ -13,11 +14,12 @@ interface AdventureActionsProps {
   readonly isValid: boolean;
 }
 
-/** "Votre aventure" section of the side panel: Play (F6) and Export (F7). */
+/** "Your adventure" section of the side panel: Play (F6) and Export (F7). */
 export function AdventureActions({
   adventure,
   isValid,
 }: AdventureActionsProps) {
+  const { messages } = useI18n();
   const headingId = useId();
   const blockedId = useId();
   const describedBy = isValid ? undefined : blockedId;
@@ -25,7 +27,7 @@ export function AdventureActions({
   return (
     <section className={styles.section} aria-labelledby={headingId}>
       <h2 id={headingId} className={styles.heading}>
-        Votre aventure
+        {messages.actions.heading}
       </h2>
       <div className={styles.buttons}>
         <PlayDialog
@@ -41,7 +43,7 @@ export function AdventureActions({
       </div>
       {!isValid && (
         <p id={blockedId} className={styles.error}>
-          Corrigez les erreurs signalées pour jouer ou exporter.
+          {messages.actions.blocked}
         </p>
       )}
     </section>
