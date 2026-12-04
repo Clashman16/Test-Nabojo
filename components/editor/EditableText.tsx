@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useId } from "react";
+import { type KeyboardEvent, use, useId } from "react";
 import { AdventureEditingContext } from "@/components/editor/AdventureEditingContext";
 import { textIssueMessage } from "@/components/editor/textIssueMessages";
 import { textOf } from "@/lib/adventure/text/AdventureTextFields";
@@ -8,6 +8,7 @@ import {
   type TextFieldRef,
   textFieldKey,
 } from "@/lib/adventure/text/TextField";
+import { TEXT_LIMITS } from "@/lib/adventure/text/textLimits";
 import styles from "./EditableText.module.css";
 
 interface EditableTextProps {
@@ -43,6 +44,14 @@ export function EditableText({
   const { adventure, issues, editText } = editing;
   const value = textOf(adventure, field);
   const issue = issues.get(textFieldKey(field));
+  const { maxLength, maxLines } = TEXT_LIMITS[field.kind];
+
+  // A one-line field: Enter adds no line break
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (maxLines === 1 && event.key === "Enter") {
+      event.preventDefault();
+    }
+  };
 
   return (
     <div className={`${styles.wrapper} ${wrapperClassName}`}>
@@ -52,7 +61,9 @@ export function EditableText({
         aria-label={label}
         aria-invalid={issue !== undefined}
         aria-describedby={issue !== undefined ? messageId : undefined}
+        maxLength={maxLength}
         spellCheck
+        onKeyDown={handleKeyDown}
         onChange={(event) => editText(field, event.target.value)}
       />
       {issue !== undefined && (

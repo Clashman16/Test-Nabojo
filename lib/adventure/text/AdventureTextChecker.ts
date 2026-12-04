@@ -4,6 +4,7 @@ import { InkSafeTextRule } from "@/lib/adventure/text/InkSafeTextRule";
 import { NonEmptyTextRule } from "@/lib/adventure/text/NonEmptyTextRule";
 import { textFieldKey } from "@/lib/adventure/text/TextField";
 import type { TextIssue } from "@/lib/adventure/text/TextIssue";
+import { TextLengthRule } from "@/lib/adventure/text/TextLengthRule";
 import type { TextRule } from "@/lib/adventure/text/TextRule";
 
 /** Problems of the texts of an adventure, by field key (see textFieldKey). */
@@ -15,6 +16,7 @@ export class AdventureTextChecker {
     private readonly rules: readonly TextRule[] = [
       new NonEmptyTextRule(),
       new InkSafeTextRule(),
+      new TextLengthRule(),
     ],
   ) {}
 
