@@ -1,0 +1,62 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem;
+  border: 1px solid #9ca3af;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  color: #111827;
+  cursor: default;
+  /* React Flow disables pointer events on cards that cannot be dragged or selected:
+     re-enabled so that a long text can be scrolled (and edited in F4) */
+  pointer-events: all;
+}
+
+.start {
+  border: 4px solid #15803d;
+  background: #f0fdf4;
+}
+
+.ending {
+  border: 5px double #6d28d9;
+  background: #f5f3ff;
+}
+
+.banner {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.start .banner {
+  color: #15803d;
+}
+
+.ending .banner {
+  color: #6d28d9;
+}
+
+.title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.text {
+  flex: 1;
+  margin: 0;
+  overflow-y: auto;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+.handle {
+  opacity: 0;
+  pointer-events: none;
+}
