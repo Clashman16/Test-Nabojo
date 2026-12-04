@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, type ReactNode } from "react";
+import { confirmDiscardEdits } from "@/components/editor/confirmDiscardEdits";
 import { AdventureGraphView } from "@/components/graph/AdventureGraphView";
 import { GenerationStatus } from "@/components/generation/GenerationStatus";
 import { IdeaForm } from "@/components/idea/IdeaForm";
@@ -25,6 +26,17 @@ export function AdventureStudio({ children }: AdventureStudioProps) {
   );
   const hasAdventure = editor.adventure !== null;
 
+  // Refining keeps the author's texts: they are sent to the model as the current adventure
+  const refine = (idea: string) =>
+    generation.refine(idea, editor.adventure ?? undefined);
+
+  // A new adventure replaces the edited texts: the author confirms first
+  const generateNew = (idea: string) => {
+    if (!editor.isModified || confirmDiscardEdits()) {
+      generation.generateNew(idea);
+    }
+  };
+
   return (
     <>
       {editing !== null && editor.loaded !== null && (
@@ -33,10 +45,15 @@ export function AdventureStudio({ children }: AdventureStudioProps) {
       <OverlayPanel id={panelId} hasAdventure={hasAdventure}>
         {children}
         <IdeaForm
-          onSubmit={generation.refine}
-          onSubmitNew={generation.generateNew}
+          onSubmit={refine}
+          onSubmitNew={generateNew}
           hasAdventure={hasAdventure}
           isSubmitting={generation.isGenerating}
+          refineBlockedReason={
+            editor.hasTextErrors
+              ? "Corrigez les textes signalés pour affiner l'aventure."
+              : null
+          }
         />
         <GenerationStatus
           isGenerating={generation.isGenerating}
