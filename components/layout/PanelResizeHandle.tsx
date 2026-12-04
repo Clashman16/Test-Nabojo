@@ -1,19 +1,25 @@
 import type { KeyboardEvent, PointerEvent } from "react";
-import { MIN_PANEL_WIDTH } from "@/lib/layout/panelWidth";
+import {
+  DEFAULT_PANEL_WIDTH,
+  FOLDED_PANEL_WIDTH,
+} from "@/lib/layout/panelWidth";
 import styles from "./PanelResizeHandle.module.css";
 
 interface PanelResizeHandleProps {
-  /** Identifier of the panel this handle resizes. */
+  /** Identifier of the panel content this handle resizes. */
   readonly panelId: string;
   readonly width: number;
+  /** Folded, the whole strip is the handle. */
+  readonly isFolded: boolean;
   readonly onPointerDown: (event: PointerEvent<HTMLElement>) => void;
   readonly onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
-/** Right edge of the side panel: drag it (or use the arrow keys) to change the panel width. */
+/** Right edge of the side panel: drag it (or use the arrow keys) to fold, unfold or resize the panel. */
 export function PanelResizeHandle({
   panelId,
   width,
+  isFolded,
   onPointerDown,
   onKeyDown,
 }: PanelResizeHandleProps) {
@@ -24,11 +30,14 @@ export function PanelResizeHandle({
       aria-controls={panelId}
       aria-label="Largeur du panneau"
       aria-valuenow={width}
-      aria-valuemin={MIN_PANEL_WIDTH}
+      aria-valuemin={FOLDED_PANEL_WIDTH}
+      aria-valuemax={DEFAULT_PANEL_WIDTH}
       tabIndex={0}
-      className={styles.handle}
+      className={`${styles.handle} ${isFolded ? styles.folded : ""}`}
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
-    />
+    >
+      <span className={styles.grip} aria-hidden="true" />
+    </div>
   );
 }

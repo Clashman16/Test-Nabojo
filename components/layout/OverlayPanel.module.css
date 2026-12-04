@@ -8,13 +8,7 @@
   border-right: 1px solid #d1d5db;
   background: var(--background);
   box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
-  transition: transform 250ms ease;
-}
-
-/* Slides to the left; the toggle button sticks out of the right edge and stays visible */
-.closed {
-  transform: translateX(-100%);
-  box-shadow: none;
+  transition: width 250ms ease;
 }
 
 /* The width follows the pointer immediately while dragging */
@@ -22,14 +16,32 @@
   transition: none;
 }
 
+/* Folds the content instead of squeezing it: below its minimum width it is cut on the right */
+.clip {
+  height: 100%;
+  overflow: hidden;
+}
+
 .content {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  width: 100%;
+  min-width: var(--content-width);
   height: 100%;
   overflow-y: auto;
   /* Room at the top for the toggle button */
   padding: 4rem 1.25rem 1.25rem;
+}
+
+/* Folded: a strip with a grip, the content is hidden */
+.folded {
+  background: #e5e7eb;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.12);
+}
+
+.folded .content {
+  visibility: hidden;
 }
 
 .toggle {
@@ -38,7 +50,8 @@
   right: 0.75rem;
 }
 
-.closed .toggle {
+/* Folded: the button sticks out of the strip and stays visible */
+.folded .toggle {
   right: auto;
-  left: calc(100% + 0.75rem);
+  left: calc(100% + 0.5rem);
 }

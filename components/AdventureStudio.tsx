@@ -6,7 +6,6 @@ import { GenerationStatus } from "@/components/generation/GenerationStatus";
 import { IdeaForm } from "@/components/idea/IdeaForm";
 import { OverlayPanel } from "@/components/layout/OverlayPanel";
 import { useAdventureGeneration } from "@/hooks/useAdventureGeneration";
-import { useOverlayVisibility } from "@/hooks/useOverlayVisibility";
 
 interface AdventureStudioProps {
   /** Heading and instructions shown at the top of the overlay panel. */
@@ -17,18 +16,12 @@ interface AdventureStudioProps {
 export function AdventureStudio({ children }: AdventureStudioProps) {
   const { adventure, error, isGenerating, refine, generateNew } =
     useAdventureGeneration();
-  const overlay = useOverlayVisibility(adventure !== null);
   const panelId = useId();
 
   return (
     <>
       {adventure !== null && <AdventureGraphView adventure={adventure} />}
-      <OverlayPanel
-        id={panelId}
-        isOpen={overlay.isVisible}
-        canToggle={overlay.canToggle}
-        onToggle={overlay.toggle}
-      >
+      <OverlayPanel id={panelId} hasAdventure={adventure !== null}>
         {children}
         <IdeaForm
           onSubmit={refine}
