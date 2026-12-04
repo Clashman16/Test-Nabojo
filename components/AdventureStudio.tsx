@@ -9,6 +9,7 @@ import { IdeaForm } from "@/components/idea/IdeaForm";
 import { OverlayPanel } from "@/components/layout/OverlayPanel";
 import { useAdventureEditor } from "@/hooks/useAdventureEditor";
 import { useAdventureGeneration } from "@/hooks/useAdventureGeneration";
+import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 
 interface AdventureStudioProps {
   /** Heading and instructions shown at the top of the overlay panel. */
@@ -29,6 +30,9 @@ export function AdventureStudio({ children }: AdventureStudioProps) {
     [adventure, issues, report, editText],
   );
   const hasAdventure = editor.adventure !== null;
+
+  // The adventure is saved nowhere: the browser asks before it is lost
+  useLeaveGuard(hasAdventure);
 
   // Refining keeps the author's texts: they are sent to the model as the current adventure
   const refine = (idea: string) =>
