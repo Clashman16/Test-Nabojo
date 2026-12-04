@@ -3,7 +3,6 @@
 import { type FormEvent, useId, useRef, useState } from "react";
 import { FileDownloader } from "@/components/export/FileDownloader";
 import {
-  EXPORT_BLOCKED_MESSAGE,
   EXPORT_FAILED_MESSAGE,
   fileNameErrorMessage,
 } from "@/components/export/exportErrorMessages";
@@ -37,20 +36,25 @@ type ExportFailure = Extract<ExportResult, { ok: false }>;
 interface ExportDialogProps {
   /** The adventure with the author's texts. */
   readonly adventure: Adventure;
-  /** False while a rule is broken: the export is disabled (F5). */
-  readonly isValid: boolean;
+  /** True while a rule is broken (F5). */
+  readonly isDisabled: boolean;
+  /** Id of the message explaining why the button is disabled. */
+  readonly describedBy?: string;
 }
 
 /**
  * Export of the adventure as an .ink file (F7): a button, then a dialog asking for the file name.
  * The file is checked and compiled before the download; on failure the errors are listed.
  */
-export function ExportDialog({ adventure, isValid }: ExportDialogProps) {
+export function ExportDialog({
+  adventure,
+  isDisabled,
+  describedBy,
+}: ExportDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState("");
   const [failure, setFailure] = useState<ExportFailure | null>(null);
   const [isExporting, setIsExporting] = useState(false);
-  const blockedId = useId();
   const titleId = useId();
   const fieldId = useId();
   const hintId = useId();
@@ -88,24 +92,16 @@ export function ExportDialog({ adventure, isValid }: ExportDialogProps) {
     failure?.reason === "fileName" ? fileNameErrorMessage(failure.error) : null;
 
   return (
-    <section className={styles.section} aria-labelledby={`${titleId}-section`}>
-      <h2 id={`${titleId}-section`} className={styles.heading}>
-        Votre aventure
-      </h2>
+    <>
       <button
         type="button"
         className={styles.primary}
-        disabled={!isValid}
-        aria-describedby={isValid ? undefined : blockedId}
+        disabled={isDisabled}
+        aria-describedby={describedBy}
         onClick={open}
       >
         Exporter en .ink
       </button>
-      {!isValid && (
-        <p id={blockedId} className={styles.error}>
-          {EXPORT_BLOCKED_MESSAGE}
-        </p>
-      )}
 
       <dialog
         ref={dialogRef}
@@ -171,6 +167,6 @@ export function ExportDialog({ adventure, isValid }: ExportDialogProps) {
           </div>
         </form>
       </dialog>
-    </section>
+    </>
   );
 }

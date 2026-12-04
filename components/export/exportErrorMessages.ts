@@ -12,7 +12,3 @@ export function fileNameErrorMessage(error: FileNameError): string {
 
 /** Introduction of the list of errors when the file could not be created. */
 export const EXPORT_FAILED_MESSAGE = "Le fichier n'a pas été créé :";
-
-/** Shown under the Export button while a rule is broken. */
-export const EXPORT_BLOCKED_MESSAGE =
-  "Corrigez les erreurs signalées pour exporter.";
