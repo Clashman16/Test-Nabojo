@@ -1195,3 +1195,91 @@ components/rules/ruleDescriptions.ts              Phrase courte de chaque règle
 3. `test(adventure): cover the adventure report`
 4. `feat(editor): expose the rule report`
 5. `feat(graph): add the rule banner and flag scene cards`
+
+### 15.8 F7 Export Ink
+
+Issue [#21](https://github.com/Clashman16/Test-Nabojo/issues/21), branche `feature/f7-ink-export`.
+
+#### 15.8.1 Vue d'ensemble
+
+```
+ExportDialog ── nom saisi ──► AdventureExporter.export(adventure, nom)          lib/export
+                                 1. ExportFileName : nom vide, caractères interdits, extension .ink
+                                 2. AdventureChecker (F5) : toutes les règles respectées
+                                 3. InkWriter : aventure → texte Ink                lib/ink, logique pure
+                                 4. InkCompiler : compilation inkjs                 lib/ink
+                              ◄── { ok: true, fileName, content } | { ok: false, errors }
+            └─ FileDownloader.download(fileName, content)                          components/export
+```
+
+- Toute la chaîne tourne dans le navigateur ; aucun appel au serveur.
+- Le compilateur d'inkjs (`inkjs/full`) est lourd : `InkCompiler` le charge au premier export (`import()` dynamique). La page n'en paie le poids que si l'auteur exporte.
+- `AdventureExporter` reçoit ses dépendances (vérificateur, écrivain, compilateur) : les tests remplacent le compilateur par un faux qui échoue.
+
+#### 15.8.2 Fichiers
+
+```
+lib/ink/
+  InkWriter.ts              Aventure → texte Ink (format du § 7)
+  InkCompiler.ts            Compile un texte Ink : { ok, story } | { ok: false, errors }
+  InkWriter.test.ts         Format exact, et l'histoire compilée rejouée avec ses textes
+lib/export/
+  ExportFileName.ts         Nom par défaut, vérification, extension
+  ExportFileName.test.ts
+  AdventureExporter.ts      Nom, règles, écriture, compilation
+  AdventureExporter.test.ts
+components/export/
+  ExportDialog.tsx (+ .module.css)    Section « Votre aventure », bouton et fenêtre d'export
+  FileDownloader.ts                   Téléchargement par un lien temporaire
+  exportErrorMessages.ts              Messages en français
+```
+
+#### 15.8.3 Format et écriture
+
+Format du § 7, avec ces précisions :
+
+- **Noms de sections** : les scènes non finales deviennent `scene_1`, `scene_2`… et les fins `ending_1`, `ending_2`, dans l'ordre de l'aventure. Les identifiants générés par le modèle ne sont jamais écrits dans le fichier.
+- **Retours à la ligne** : un choix et une étiquette (*tag*) Ink tiennent sur une ligne. Dans le titre de l'aventure, les titres de scène et les textes de choix, chaque retour à la ligne (et les espaces qui l'entourent) devient une espace. Le texte d'une scène garde ses lignes ; une ligne vide reste vide.
+- **Espaces** : Ink ignore les espaces en début et en fin de ligne ; les textes sont donc écrits sans elles.
+- **La compilation est le filet de sécurité** : des mots comme `VAR`, `INCLUDE` ou `TODO:` en début de ligne ont un sens en Ink sans être dans la liste de R12. S'ils cassent le fichier, la compilation échoue, l'erreur est listée et rien n'est téléchargé.
+
+#### 15.8.4 Nom du fichier
+
+- **Par défaut** : le titre de l'aventure sur une ligne, sans les caractères interdits, espaces multiples réduites ; « aventure » si le résultat est vide.
+- **Refusé** : vide (ou seulement des espaces), ou contenant `\ / : * ? " < > |`. Le message cite les caractères trouvés.
+- **Extension** : `.ink` est ajouté s'il manque ; `.INK` ou `.Ink` est gardé tel quel.
+
+#### 15.8.5 Interface
+
+- **Section « Votre aventure »** dans le panneau latéral, sous l'état de la génération, quand une aventure est affichée : bouton **Exporter en .ink**. Il est inactif tant que le bandeau de F5 est en erreur, avec le message « Corrigez les erreurs signalées pour exporter. » (F6 y ajoutera **Jouer**.)
+- **Fenêtre d'export** (`<dialog>` ouvert avec `showModal()`) : titre « Exporter l'aventure », champ « Nom du fichier » prérempli, aide « L'extension .ink est ajoutée si elle manque. », boutons **Télécharger** et **Annuler**.
+  - Échap ou Annuler ferment la fenêtre ; le focus revient au bouton Exporter.
+  - Nom refusé : message sous le champ (`aria-invalid`, `aria-describedby`), rien n'est téléchargé.
+  - Échec des règles ou de la compilation : « Le fichier n'a pas été créé : » suivi de la liste des erreurs (règles non respectées avec leur phrase de F5, erreurs du compilateur Ink).
+  - Succès : téléchargement, puis fermeture.
+- **Téléchargement** : `Blob` en UTF-8, lien `<a download>` temporaire cliqué puis retiré, adresse libérée (`URL.revokeObjectURL`). Le fichier va dans le dossier de téléchargement du navigateur, de la même façon partout.
+
+#### 15.8.6 Tests
+
+| Fichier | Cas principaux |
+|---|---|
+| `InkWriter.test.ts` | Aventure d'exemple : texte Ink exact ; noms de sections générés ; retours à la ligne dans un titre et un choix → espace ; lignes du texte d'une scène conservées ; le texte compile, et l'histoire rejouée (inkjs) donne chaque titre (étiquettes), texte de scène et texte de choix à l'identique, jusqu'aux deux fins |
+| `InkCompiler.test.ts` | Texte valide → histoire ; texte invalide → erreurs, sans exception |
+| `ExportFileName.test.ts` | Nom par défaut depuis un titre avec caractères interdits, retours à la ligne, titre vide ; nom vide refusé ; chaque caractère interdit refusé ; `.ink` ajouté ; `.INK` gardé |
+| `AdventureExporter.test.ts` | Succès : nom et contenu ; nom refusé ; règle non respectée → erreurs, pas de compilation ; échec de compilation (faux compilateur) → erreurs |
+
+**Test fonctionnel à faire de ton côté** :
+1. Générer : la section « Votre aventure » apparaît avec **Exporter en .ink**.
+2. Exporter : le titre est proposé ; Télécharger : le fichier `.ink` arrive dans Téléchargements.
+3. Ouvrir le fichier dans Inky : il compile, chaque scène, choix et fin est là avec son texte.
+4. Nom vide, ou avec `:` ou `?` : message, pas de téléchargement.
+5. Vider un texte : Exporter est inactif ; le corriger : il redevient actif.
+
+#### 15.8.7 Commits prévus
+
+1. `docs: specify F7 technical design`
+2. `feat(ink): add InkWriter and InkCompiler`
+3. `test(ink): cover the Ink format and compilation`
+4. `feat(export): add file name rules, exporter and downloader`
+5. `test(export): cover file names and export checks`
+6. `feat(export): add the export dialog`
