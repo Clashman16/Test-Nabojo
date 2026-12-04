@@ -14,6 +14,7 @@ import {
   AdventureEditingContext,
 } from "@/components/editor/AdventureEditingContext";
 import { EditableText } from "@/components/editor/EditableText";
+import { RuleBanner } from "@/components/rules/RuleBanner";
 import { ChoiceEdge } from "@/components/graph/ChoiceEdge";
 import { SceneNode } from "@/components/graph/SceneNode";
 import { toFlowElements } from "@/components/graph/toFlowElements";
@@ -26,9 +27,9 @@ const NODE_TYPES: NodeTypes = { scene: SceneNode };
 const EDGE_TYPES: EdgeTypes = { choice: ChoiceEdge };
 const graphLayout = new AdventureGraphLayout();
 
-/** Framing of the graph: room at the top for the adventure title, which sits over the graph. */
+/** Framing of the graph: room at the top for the adventure title and at the bottom for the rule banner. */
 const FIT_VIEW_OPTIONS: FitViewOptions = {
-  padding: { top: "96px", bottom: "24px", x: "24px" },
+  padding: { top: "96px", bottom: "96px", x: "24px" },
 };
 
 /**
@@ -100,6 +101,9 @@ export function AdventureGraphView({
               className={styles.titleField}
               wrapperClassName={styles.title}
             />
+          </Panel>
+          <Panel position="bottom-center">
+            <RuleBanner report={editing.report} />
           </Panel>
           <Background />
           <Controls

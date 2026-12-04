@@ -68,3 +68,16 @@
   opacity: 0;
   pointer-events: none;
 }
+
+/* A structure rule is broken for this scene (F5): a thick red outline, and the problem written */
+.flagged {
+  outline: 3px solid #b91c1c;
+  outline-offset: 2px;
+}
+
+.problem {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 0.75rem;
+  font-weight: 700;
+}

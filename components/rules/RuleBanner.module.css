@@ -1,0 +1,98 @@
+.banner {
+  /* As wide as the window allows, up to a readable line length */
+  width: min(40rem, calc(100vw - 8rem));
+  border: 2px solid;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  color: #111827;
+  font-size: 0.875rem;
+}
+
+.valid {
+  border-color: #15803d;
+}
+
+.invalid {
+  border-color: #b91c1c;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.verdict {
+  flex: 1;
+  margin: 0;
+  font-weight: 600;
+}
+
+.valid .verdict {
+  color: #15803d;
+}
+
+.invalid .verdict {
+  color: #b91c1c;
+}
+
+.toggle {
+  flex: none;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #1f5fbf;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1f5fbf;
+  font: inherit;
+  cursor: pointer;
+}
+
+.toggle:focus-visible {
+  outline: 2px solid #1f5fbf;
+  outline-offset: 2px;
+}
+
+/* Scrolls if the window is low */
+.details {
+  display: grid;
+  gap: 0.25rem;
+  max-height: 40vh;
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.75rem;
+  overflow-y: auto;
+  border-top: 1px solid #e5e7eb;
+  list-style: none;
+}
+
+.details li {
+  display: grid;
+  grid-template-columns: 6rem 3rem 1fr;
+  align-items: baseline;
+}
+
+.status {
+  font-weight: 700;
+}
+
+.ruleId {
+  color: #4b5563;
+  font-weight: 600;
+}
+
+.passed .status {
+  color: #15803d;
+}
+
+.failed {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.allowed .status,
+.skipped .status {
+  color: #6b7280;
+  font-style: italic;
+  font-weight: 400;
+}
