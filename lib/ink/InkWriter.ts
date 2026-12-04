@@ -51,8 +51,11 @@ export class InkWriter {
     return [header.join("\n"), ...knots].join("\n\n") + "\n";
   }
 
-  /** scene_1, scene_2… for the scenes, ending_1, ending_2 for the endings, in the adventure order. */
-  private knotNames(scenes: readonly Scene[]): ReadonlyMap<string, string> {
+  /**
+   * Knot name of each scene, by scene id: scene_1, scene_2… for the scenes,
+   * ending_1, ending_2 for the endings, in the adventure order.
+   */
+  knotNames(scenes: readonly Scene[]): ReadonlyMap<string, string> {
     let sceneCount = 0;
     let endingCount = 0;
     return new Map(
