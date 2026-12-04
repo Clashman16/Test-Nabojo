@@ -9,6 +9,11 @@ import {
   ReactFlow,
 } from "@xyflow/react";
 import { useMemo } from "react";
+import {
+  type AdventureEditing,
+  AdventureEditingContext,
+} from "@/components/editor/AdventureEditingContext";
+import { EditableText } from "@/components/editor/EditableText";
 import { ChoiceEdge } from "@/components/graph/ChoiceEdge";
 import { SceneNode } from "@/components/graph/SceneNode";
 import { toFlowElements } from "@/components/graph/toFlowElements";
@@ -27,7 +32,7 @@ const FIT_VIEW_OPTIONS: FitViewOptions = {
 };
 
 /**
- * A distinct number for each generated adventure. Used as the React key of the graph:
+ * A distinct number for each generated adventure (not for each edit). Used as the React key of the graph:
  * a new adventure rebuilds the graph, which then frames itself (`fitView`) once its cards are measured.
  */
 const graphKeys = new WeakMap<Adventure, number>();
@@ -42,46 +47,72 @@ function graphKeyOf(adventure: Adventure): number {
 }
 
 interface AdventureGraphViewProps {
+  /** The adventure with the author's texts. */
   readonly adventure: Adventure;
+  /** The adventure as generated: its structure gives the layout and the framing. */
+  readonly loaded: Adventure;
+  /** Problems of the texts and the way to change them. */
+  readonly editing: AdventureEditing;
 }
 
-/** Read-only graph filling the page, with the adventure title on top: only the view can be zoomed and moved. */
-export function AdventureGraphView({ adventure }: AdventureGraphViewProps) {
+/**
+ * Graph filling the page, with the adventure title on top. The structure cannot be changed:
+ * only the texts can be edited, and the view zoomed and moved.
+ */
+export function AdventureGraphView({
+  adventure,
+  loaded,
+  editing,
+}: AdventureGraphViewProps) {
+  // Computed once per generated adventure: typing never moves the cards
+  const layout = useMemo(() => graphLayout.layout(loaded), [loaded]);
   const { nodes, edges } = useMemo(
-    () => toFlowElements(graphLayout.layout(adventure), adventure),
-    [adventure],
+    () => toFlowElements(layout, adventure),
+    [layout, adventure],
   );
 
   return (
-    <section className={styles.view} aria-labelledby="adventure-title">
-      <ReactFlow
-        key={graphKeyOf(adventure)}
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={NODE_TYPES}
-        edgeTypes={EDGE_TYPES}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        edgesReconnectable={false}
-        elementsSelectable={false}
-        deleteKeyCode={null}
-        fitView
-        fitViewOptions={FIT_VIEW_OPTIONS}
-        minZoom={0.25}
-        maxZoom={2}
-      >
-        <Panel position="top-center">
-          <h2 id="adventure-title" className={styles.title}>
-            {adventure.title}
-          </h2>
-        </Panel>
-        <Background />
-        <Controls
-          position="top-right"
-          showInteractive={false}
+    <AdventureEditingContext value={editing}>
+      <section className={styles.view} aria-label="Graphe de l'aventure">
+        <ReactFlow
+          key={graphKeyOf(loaded)}
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={NODE_TYPES}
+          edgeTypes={EDGE_TYPES}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          edgesReconnectable={false}
+          elementsSelectable={false}
+          deleteKeyCode={null}
+          // The view stays still while the author edits: no zoom on a double click
+          // (it selects a word), no centring when a card gets the focus
+          zoomOnDoubleClick={false}
+          nodesFocusable={false}
+          edgesFocusable={false}
+          autoPanOnNodeFocus={false}
+          fitView
           fitViewOptions={FIT_VIEW_OPTIONS}
-        />
-      </ReactFlow>
-    </section>
+          minZoom={0.25}
+          maxZoom={2}
+        >
+          <Panel position="top-center">
+            <EditableText
+              field={{ kind: "adventureTitle" }}
+              value={adventure.title}
+              label="Titre de l'aventure"
+              className={styles.titleField}
+              wrapperClassName={styles.title}
+            />
+          </Panel>
+          <Background />
+          <Controls
+            position="top-right"
+            showInteractive={false}
+            fitViewOptions={FIT_VIEW_OPTIONS}
+          />
+        </ReactFlow>
+      </section>
+    </AdventureEditingContext>
   );
 }

@@ -1,7 +1,7 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.25rem;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
@@ -42,18 +42,26 @@
   color: #6d28d9;
 }
 
+/* Two lines of title are visible; a longer title scrolls in its field */
+.titleWrapper {
+  flex: none;
+}
+
 .title {
-  margin: 0;
+  height: 3.25rem;
   font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* The text takes the rest of the card and scrolls in its field */
+.textWrapper {
+  flex: 1;
 }
 
 .text {
-  flex: 1;
-  margin: 0;
-  overflow-y: auto;
   font-size: 0.875rem;
   line-height: 1.4;
-  white-space: pre-wrap;
 }
 
 .handle {

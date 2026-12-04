@@ -1,4 +1,5 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
+import { EditableText } from "@/components/editor/EditableText";
 import type { SceneFlowNode } from "@/components/graph/toFlowElements";
 import type { SceneKind } from "@/lib/graph/GraphLayout";
 import styles from "./SceneNode.module.css";
@@ -10,8 +11,8 @@ const BANNERS: Readonly<Record<SceneKind, string | null>> = {
   ending: "⚑ Fin",
 };
 
-/** Card of a scene in the graph: its title and text. Read-only in F3. */
-export function SceneNode({ data }: NodeProps<SceneFlowNode>) {
+/** Card of a scene in the graph: its title and text, both editable (F4). */
+export function SceneNode({ id, data }: NodeProps<SceneFlowNode>) {
   const banner = BANNERS[data.kind];
 
   return (
@@ -24,9 +25,20 @@ export function SceneNode({ data }: NodeProps<SceneFlowNode>) {
         className={styles.handle}
       />
       {banner !== null && <p className={styles.banner}>{banner}</p>}
-      <h3 className={styles.title}>{data.title}</h3>
-      {/* "nowheel": the mouse wheel scrolls the text instead of zooming the view */}
-      <p className={`${styles.text} nowheel`}>{data.text}</p>
+      <EditableText
+        field={{ kind: "sceneTitle", sceneId: id }}
+        value={data.title}
+        label="Titre de la scène"
+        className={styles.title}
+        wrapperClassName={styles.titleWrapper}
+      />
+      <EditableText
+        field={{ kind: "sceneText", sceneId: id }}
+        value={data.text}
+        label="Texte de la scène"
+        className={styles.text}
+        wrapperClassName={styles.textWrapper}
+      />
       <Handle
         type="source"
         position={Position.Bottom}
