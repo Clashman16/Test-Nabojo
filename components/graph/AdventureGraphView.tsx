@@ -3,7 +3,9 @@ import {
   Background,
   Controls,
   type EdgeTypes,
+  type FitViewOptions,
   type NodeTypes,
+  Panel,
   ReactFlow,
 } from "@xyflow/react";
 import { useMemo } from "react";
@@ -18,6 +20,11 @@ import styles from "./AdventureGraphView.module.css";
 const NODE_TYPES: NodeTypes = { scene: SceneNode };
 const EDGE_TYPES: EdgeTypes = { choice: ChoiceEdge };
 const graphLayout = new AdventureGraphLayout();
+
+/** Framing of the graph: room at the top for the adventure title, which sits over the graph. */
+const FIT_VIEW_OPTIONS: FitViewOptions = {
+  padding: { top: "96px", bottom: "24px", x: "24px" },
+};
 
 /**
  * A distinct number for each generated adventure. Used as the React key of the graph:
@@ -38,7 +45,7 @@ interface AdventureGraphViewProps {
   readonly adventure: Adventure;
 }
 
-/** Title of the adventure and its read-only graph: only the view can be zoomed and moved. */
+/** Read-only graph filling the page, with the adventure title on top: only the view can be zoomed and moved. */
 export function AdventureGraphView({ adventure }: AdventureGraphViewProps) {
   const { nodes, edges } = useMemo(
     () => toFlowElements(graphLayout.layout(adventure), adventure),
@@ -47,29 +54,34 @@ export function AdventureGraphView({ adventure }: AdventureGraphViewProps) {
 
   return (
     <section className={styles.view} aria-labelledby="adventure-title">
-      <h2 id="adventure-title" className={styles.title}>
-        {adventure.title}
-      </h2>
-      <div className={styles.graph}>
-        <ReactFlow
-          key={graphKeyOf(adventure)}
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={NODE_TYPES}
-          edgeTypes={EDGE_TYPES}
-          nodesDraggable={false}
-          nodesConnectable={false}
-          edgesReconnectable={false}
-          elementsSelectable={false}
-          deleteKeyCode={null}
-          fitView
-          minZoom={0.25}
-          maxZoom={2}
-        >
-          <Background />
-          <Controls showInteractive={false} />
-        </ReactFlow>
-      </div>
+      <ReactFlow
+        key={graphKeyOf(adventure)}
+        nodes={nodes}
+        edges={edges}
+        nodeTypes={NODE_TYPES}
+        edgeTypes={EDGE_TYPES}
+        nodesDraggable={false}
+        nodesConnectable={false}
+        edgesReconnectable={false}
+        elementsSelectable={false}
+        deleteKeyCode={null}
+        fitView
+        fitViewOptions={FIT_VIEW_OPTIONS}
+        minZoom={0.25}
+        maxZoom={2}
+      >
+        <Panel position="top-center">
+          <h2 id="adventure-title" className={styles.title}>
+            {adventure.title}
+          </h2>
+        </Panel>
+        <Background />
+        <Controls
+          position="bottom-left"
+          showInteractive={false}
+          fitViewOptions={FIT_VIEW_OPTIONS}
+        />
+      </ReactFlow>
     </section>
   );
 }

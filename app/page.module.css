@@ -1,15 +1,12 @@
+/* The page is the graph: it fills the window and never scrolls */
 .main {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  width: 100%;
-  max-width: 48rem;
-  margin: 0 auto;
-  padding: 3rem 1.5rem;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
 }
 
 .title {
-  font-size: 2rem;
+  font-size: 1.5rem;
 }
 
 .intro {
