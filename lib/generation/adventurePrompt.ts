@@ -1,3 +1,5 @@
+import type { GenerationRequest } from "@/lib/generation/GenerationRequest";
+
 /** Instructions sent to the model with every idea (functional specifications, section 3). */
 export const ADVENTURE_INSTRUCTIONS = `You write short interactive "choose your own adventure" stories.
 The user message is the idea of the author. Turn it into one adventure that follows ALL the rules below.
@@ -33,4 +35,53 @@ Texts
 
 Language
 - Write the whole adventure in the language of the idea (French or English).
-- Set "ideaLanguage" to the language of the idea and "adventureLanguage" to the language you wrote the adventure in ("fr" or "en").`;
+- Set "ideaLanguage" to the language of the idea and "adventureLanguage" to the language you wrote the adventure in ("fr" or "en").
+
+Revising an adventure
+The user message may contain a previous idea, the current adventure (JSON) and a new idea. The author is refining the current adventure: revise it, do not write another one.
+- Keep the same title, the same scene identifiers, the same choices with the same targets, and the same texts.
+- Change only what the difference between the previous idea and the new idea requires, and nothing else.
+- Change the structure (scenes, choices, targets) only if the new idea explicitly asks for it. The result must still follow every rule above.
+- If the new idea is the same as the previous one, return the current adventure unchanged.
+- The language is the language of the new idea: if it differs from the current adventure, translate the adventure.`;
+
+/** Tags around each part of a refinement message, so the model cannot mix them up. */
+const PREVIOUS_IDEA_TAG = "previous_idea";
+const CURRENT_ADVENTURE_TAG = "current_adventure";
+const NEW_IDEA_TAG = "new_idea";
+
+function tagged(tag: string, content: string): string {
+  return `<${tag}>\n${content}\n</${tag}>`;
+}
+
+/**
+ * User message sent to the model: the idea alone for a new adventure, or the previous idea,
+ * the current adventure and the new idea to refine it. Choice identifiers are left out:
+ * the model does not produce them.
+ */
+export function buildAdventureInput(request: GenerationRequest): string {
+  if (request.base === null) {
+    return request.idea;
+  }
+  const { idea: previousIdea, adventure } = request.base;
+  const currentAdventure = {
+    title: adventure.title,
+    startSceneId: adventure.startSceneId,
+    scenes: adventure.scenes.map((scene) => ({
+      id: scene.id,
+      title: scene.title,
+      text: scene.text,
+      isEnding: scene.isEnding,
+      choices: scene.choices.map(({ text, targetSceneId }) => ({
+        text,
+        targetSceneId,
+      })),
+    })),
+  };
+
+  return [
+    tagged(PREVIOUS_IDEA_TAG, previousIdea),
+    tagged(CURRENT_ADVENTURE_TAG, JSON.stringify(currentAdventure, null, 2)),
+    tagged(NEW_IDEA_TAG, request.idea),
+  ].join("\n\n");
+}

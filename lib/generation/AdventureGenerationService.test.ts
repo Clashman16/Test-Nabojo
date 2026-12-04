@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAdventureValidator } from "@/lib/adventure/createAdventureValidator";
 import { AdventureGenerationService } from "@/lib/generation/AdventureGenerationService";
+import { RefinementBaseParser } from "@/lib/generation/RefinementBaseParser";
 import { IdeaValidator } from "@/lib/idea/IdeaValidator";
 import {
   FakeAdventureGenerator,
@@ -8,12 +9,16 @@ import {
 } from "@/tests/fakes/FakeAdventureGenerator";
 import { SAMPLE_ADVENTURE, withScene } from "@/tests/fixtures/sample-adventure";
 
-const createService = (generator: FakeAdventureGenerator) =>
-  new AdventureGenerationService(
-    new IdeaValidator(),
+const createService = (generator: FakeAdventureGenerator) => {
+  const ideaValidator = new IdeaValidator();
+  const adventureValidator = createAdventureValidator();
+  return new AdventureGenerationService(
+    ideaValidator,
     generator,
-    createAdventureValidator(),
+    adventureValidator,
+    new RefinementBaseParser(ideaValidator, adventureValidator),
   );
+};
 
 describe("AdventureGenerationService", () => {
   afterEach(() => {
@@ -102,6 +107,46 @@ describe("AdventureGenerationService", () => {
     const result = await service.generate("A cat looks for a key.");
 
     expect(result).toEqual({ ok: true, adventure });
+  });
+
+  it("sends no base for a new adventure", async () => {
+    const generator = new FakeAdventureGenerator();
+    const service = createService(generator);
+
+    await service.generate("A cat looks for a key.");
+
+    expect(generator.receivedRequests[0]?.base).toBeNull();
+  });
+
+  it("sends the checked base to the generator to refine the adventure", async () => {
+    const generator = new FakeAdventureGenerator();
+    const service = createService(generator);
+
+    await service.generate("A black cat looks for a golden key.", {
+      idea: "  A cat looks for a key.  ",
+      adventure: SAMPLE_ADVENTURE,
+    });
+
+    expect(generator.receivedRequests).toEqual([
+      {
+        idea: "A black cat looks for a golden key.",
+        base: { idea: "A cat looks for a key.", adventure: SAMPLE_ADVENTURE },
+      },
+    ]);
+  });
+
+  it("rejects an invalid base without calling the generator", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const generator = new FakeAdventureGenerator();
+    const service = createService(generator);
+
+    const result = await service.generate("A cat looks for a key.", {
+      idea: "A cat looks for a key.",
+      adventure: { title: "No scenes" },
+    });
+
+    expect(result).toEqual({ ok: false, error: "INVALID_IDEA" });
+    expect(generator.receivedRequests).toEqual([]);
   });
 
   it("returns UNKNOWN_ERROR when the generator throws", async () => {
