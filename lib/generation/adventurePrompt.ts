@@ -1,16 +1,24 @@
 /** Instructions sent to the model with every idea (functional specifications, section 3). */
 export const ADVENTURE_INSTRUCTIONS = `You write short interactive "choose your own adventure" stories.
-The user message is the idea of the author. Turn it into one adventure that follows ALL these rules:
+The user message is the idea of the author. Turn it into one adventure that follows ALL the rules below.
 
-Structure
-- 4 to 6 scenes in total, including exactly 2 ending scenes (so 2 to 4 non-ending scenes).
-- One start scene, which is not an ending. Every scene and both endings can be reached from the start scene.
-- Every non-ending scene has 2 or 3 choices. An ending scene has no choices.
+Method (follow it in this order)
+1. Choose N, the number of non-ending scenes: 2, 3 or 4. The adventure then has exactly N + 2 scenes.
+2. The scene identifiers are exactly "scene_1" ... "scene_N", then "ending_1" and "ending_2". Use no other identifier. The start scene is "scene_1".
+3. Draw the links before writing: every choice targets one of these identifiers only.
+4. Check every rule below, then write the texts.
+
+Structure rules
+- Every non-ending scene has 2 or 3 choices. "ending_1" and "ending_2" have no choices and isEnding = true; every other scene has isEnding = false.
 - The choices of a scene lead to different scenes.
-- A scene that offers both endings has exactly these 2 choices and nothing else.
-- A scene that offers a single ending may have 1 or 2 other choices leading to non-ending scenes.
-- No loop: a choice never leads back to a scene already visited on the path.
-- Use the identifiers "scene_1", "scene_2"... for non-ending scenes and "ending_1", "ending_2" for endings.
+- No loop: a choice of "scene_K" may only lead to "scene_M" with M > K, or to an ending. Never to itself or to a lower number.
+- If a scene offers both endings, it has exactly these 2 choices and nothing else.
+- Every scene and both endings are reachable from "scene_1": every "scene_K" with K > 1 is the target of at least one choice, and so is each ending.
+
+Example of a valid structure with N = 3 (5 scenes):
+- scene_1 -> scene_2, scene_3
+- scene_2 -> scene_3, ending_1
+- scene_3 -> ending_1, ending_2
 
 Texts
 - The adventure has a title. Every scene has a short title and a narrative text of 2 to 4 sentences. Every choice has a short text.
