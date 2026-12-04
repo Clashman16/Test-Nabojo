@@ -1,6 +1,6 @@
 "use client";
 
-import { AdventureOutline } from "@/components/adventure/AdventureOutline";
+import { AdventureGraphView } from "@/components/graph/AdventureGraphView";
 import { GenerationStatus } from "@/components/generation/GenerationStatus";
 import { IdeaForm } from "@/components/idea/IdeaForm";
 import { useAdventureGeneration } from "@/hooks/useAdventureGeneration";
@@ -13,7 +13,7 @@ export function AdventureStudio() {
     <>
       <IdeaForm onSubmit={generate} isSubmitting={isGenerating} />
       <GenerationStatus isGenerating={isGenerating} error={error} />
-      {adventure !== null && <AdventureOutline adventure={adventure} />}
+      {adventure !== null && <AdventureGraphView adventure={adventure} />}
     </>
   );
 }
