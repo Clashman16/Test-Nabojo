@@ -179,8 +179,9 @@ Le graphe montre la structure de l'aventure : scènes, choix et fins.
 - Disposition calculée automatiquement.
 - Zoom et déplacement de la vue entière autorisés.
 - Les textes affichés sont éditables (F4).
-- **Le graphe occupe toute la page**, pour que ses textes soient lisibles sans trop zoomer. Le titre de l'application, la consigne, le champ d'idée, les boutons de génération et les messages sont dans un **panneau superposé** au graphe.
-- Un bouton unique **Masquer le panneau** / **Afficher le panneau** cache ou montre ce panneau ; son libellé suit l'état du panneau.
+- **Le graphe occupe toute la page**, pour que ses textes soient lisibles sans trop zoomer. Le titre de l'application, la consigne, le champ d'idée, les boutons de génération et les messages sont dans un **panneau latéral** posé sur le graphe, à gauche, sur toute la hauteur.
+- Un bouton unique **Masquer le panneau** / **Afficher le panneau**, en haut à droite du panneau, le range sur la gauche ou le déploie ; son libellé suit l'état du panneau. Panneau rangé, seul ce bouton reste visible, au bord gauche de la fenêtre.
+- L'auteur élargit ou rétrécit le panneau en faisant glisser son bord droit (largeur bornée).
 - Sans graphe, le panneau est toujours visible et ce bouton est inactif (grisé).
 
 **Ne fait pas**
@@ -194,7 +195,8 @@ Le graphe montre la structure de l'aventure : scènes, choix et fins.
 - Départ et fins sont reconnaissables sans lire les textes.
 - Aucune carte ni flèche ne peut être déplacée ; zoomer et déplacer la vue ne modifie pas la disposition.
 - Le graphe remplit la fenêtre sans faire défiler la page ; le panneau d'idée est par-dessus.
-- Masquer le panneau découvre tout le graphe, Afficher le panneau le fait revenir avec l'idée intacte ; le libellé du bouton change à chaque clic.
+- Masquer le panneau le range sur la gauche et découvre tout le graphe ; Afficher le panneau le déploie avec l'idée intacte ; le libellé du bouton change à chaque clic.
+- Faire glisser le bord droit du panneau change sa largeur, entre une largeur minimale et une largeur maximale ; le graphe ne bouge pas.
 - Avant la première aventure, le panneau est visible et le bouton est inactif.
 
 ---
