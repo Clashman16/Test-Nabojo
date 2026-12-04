@@ -5,6 +5,7 @@ import { AdventureGenerationService } from "@/lib/generation/AdventureGeneration
 import type { AdventureGenerator } from "@/lib/generation/AdventureGenerator";
 import { MissingApiKeyGenerator } from "@/lib/generation/MissingApiKeyGenerator";
 import { OpenAiAdventureGenerator } from "@/lib/generation/OpenAiAdventureGenerator";
+import { RefinementBaseParser } from "@/lib/generation/RefinementBaseParser";
 import { IdeaValidator } from "@/lib/idea/IdeaValidator";
 
 /** Model used when OPENAI_MODEL is not set in .env.local. */
@@ -31,9 +32,12 @@ function createGenerator(): AdventureGenerator {
 
 /** Assembles the generation service with its server-side dependencies. */
 export function createAdventureGenerationService(): AdventureGenerationService {
+  const ideaValidator = new IdeaValidator();
+  const adventureValidator = createAdventureValidator();
   return new AdventureGenerationService(
-    new IdeaValidator(),
+    ideaValidator,
     createGenerator(),
-    createAdventureValidator(),
+    adventureValidator,
+    new RefinementBaseParser(ideaValidator, adventureValidator),
   );
 }

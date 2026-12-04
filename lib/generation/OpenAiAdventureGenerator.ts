@@ -5,7 +5,11 @@ import type {
   AdventureGenerator,
   GeneratorOutcome,
 } from "@/lib/generation/AdventureGenerator";
-import { ADVENTURE_INSTRUCTIONS } from "@/lib/generation/adventurePrompt";
+import {
+  ADVENTURE_INSTRUCTIONS,
+  buildAdventureInput,
+} from "@/lib/generation/adventurePrompt";
+import type { GenerationRequest } from "@/lib/generation/GenerationRequest";
 import { GeneratedAdventureMapper } from "@/lib/generation/GeneratedAdventureMapper";
 import { GeneratedAdventureSchema } from "@/lib/generation/GeneratedAdventureSchema";
 import { GenerationErrorMapper } from "@/lib/generation/GenerationErrorMapper";
@@ -13,7 +17,7 @@ import { GenerationErrorMapper } from "@/lib/generation/GenerationErrorMapper";
 /** Name given to the structured output format sent to OpenAI. */
 const RESPONSE_FORMAT_NAME = "adventure";
 
-/** Generates an adventure with a single call to the OpenAI Responses API. */
+/** Generates (or refines) an adventure with a single call to the OpenAI Responses API. */
 export class OpenAiAdventureGenerator implements AdventureGenerator {
   constructor(
     private readonly client: OpenAI,
@@ -22,12 +26,12 @@ export class OpenAiAdventureGenerator implements AdventureGenerator {
     private readonly errorMapper = new GenerationErrorMapper(),
   ) {}
 
-  async generate(idea: string): Promise<GeneratorOutcome> {
+  async generate(request: GenerationRequest): Promise<GeneratorOutcome> {
     try {
       const response = await this.client.responses.parse({
         model: this.model,
         instructions: ADVENTURE_INSTRUCTIONS,
-        input: idea,
+        input: buildAdventureInput(request),
         text: {
           format: zodTextFormat(GeneratedAdventureSchema, RESPONSE_FORMAT_NAME),
         },

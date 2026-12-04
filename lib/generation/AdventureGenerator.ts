@@ -1,4 +1,5 @@
 import type { Adventure } from "@/lib/adventure/Adventure";
+import type { GenerationRequest } from "@/lib/generation/GenerationRequest";
 import type { GenerationErrorCode } from "@/lib/generation/GenerationResult";
 
 /** Languages an idea and an adventure can be written in (functional specifications, F1). */
@@ -15,7 +16,7 @@ export type GeneratorOutcome =
     }
   | { readonly ok: false; readonly error: GenerationErrorCode };
 
-/** Turns an idea into an adventure. Implemented with OpenAI, or with a fake in tests. */
+/** Turns an idea (and, to refine, the current adventure) into an adventure. Implemented with OpenAI, or with a fake in tests. */
 export interface AdventureGenerator {
-  generate(idea: string): Promise<GeneratorOutcome>;
+  generate(request: GenerationRequest): Promise<GeneratorOutcome>;
 }
