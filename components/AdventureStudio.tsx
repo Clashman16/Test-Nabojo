@@ -7,11 +7,17 @@ import { useAdventureGeneration } from "@/hooks/useAdventureGeneration";
 
 /** Root client component: assembles the steps of the adventure workshop. */
 export function AdventureStudio() {
-  const { adventure, error, isGenerating, generate } = useAdventureGeneration();
+  const { adventure, error, isGenerating, refine, generateNew } =
+    useAdventureGeneration();
 
   return (
     <>
-      <IdeaForm onSubmit={generate} isSubmitting={isGenerating} />
+      <IdeaForm
+        onSubmit={refine}
+        onSubmitNew={generateNew}
+        hasAdventure={adventure !== null}
+        isSubmitting={isGenerating}
+      />
       <GenerationStatus isGenerating={isGenerating} error={error} />
       {adventure !== null && <AdventureGraphView adventure={adventure} />}
     </>

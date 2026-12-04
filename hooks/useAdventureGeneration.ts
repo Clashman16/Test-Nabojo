@@ -2,16 +2,24 @@
 
 import { startTransition, useActionState, useRef } from "react";
 import { generateAdventure } from "@/app/actions/generate-adventure";
-import type { Adventure } from "@/lib/adventure/Adventure";
+import type { RefinementBase } from "@/lib/generation/GenerationRequest";
 import type { GenerationErrorCode } from "@/lib/generation/GenerationResult";
 
-/** Last generated adventure, and the error of the last attempt if it failed. */
+/** Last generated adventure with the idea that produced it, and the error of the last attempt. */
 interface GenerationState {
-  readonly adventure: Adventure | null;
+  readonly base: RefinementBase | null;
   readonly error: GenerationErrorCode | null;
 }
 
-const INITIAL_STATE: GenerationState = { adventure: null, error: null };
+/** "refine" reworks the current adventure; "new" starts a completely new one. */
+type GenerationMode = "refine" | "new";
+
+interface GenerationCall {
+  readonly idea: string;
+  readonly mode: GenerationMode;
+}
+
+const INITIAL_STATE: GenerationState = { base: null, error: null };
 
 /**
  * Calls the generateAdventure Server Action and keeps its result.
@@ -23,16 +31,17 @@ export function useAdventureGeneration() {
   const [state, dispatch, isGenerating] = useActionState(
     async (
       previous: GenerationState,
-      idea: string,
+      { idea, mode }: GenerationCall,
     ): Promise<GenerationState> => {
       try {
-        const result = await generateAdventure(idea);
+        const base = mode === "refine" ? previous.base : null;
+        const result = await generateAdventure(idea, base ?? undefined);
         return result.ok
-          ? { adventure: result.adventure, error: null }
-          : { adventure: previous.adventure, error: result.error };
+          ? { base: { idea, adventure: result.adventure }, error: null }
+          : { base: previous.base, error: result.error };
       } catch {
         // The server could not be reached (e.g. the dev server was stopped)
-        return { adventure: previous.adventure, error: "NETWORK_ERROR" };
+        return { base: previous.base, error: "NETWORK_ERROR" };
       } finally {
         isRequestRunning.current = false;
       }
@@ -40,19 +49,22 @@ export function useAdventureGeneration() {
     INITIAL_STATE,
   );
 
-  const generate = (idea: string) => {
-    // Guards against a double click sent before the button is disabled
+  const run = (call: GenerationCall) => {
+    // Guards against a double click sent before the buttons are disabled
     if (isRequestRunning.current) {
       return;
     }
     isRequestRunning.current = true;
-    startTransition(() => dispatch(idea));
+    startTransition(() => dispatch(call));
   };
 
   return {
-    adventure: state.adventure,
+    adventure: state.base?.adventure ?? null,
     error: state.error,
     isGenerating,
-    generate,
+    /** Reworks the current adventure from the idea (or generates one if there is none yet). */
+    refine: (idea: string) => run({ idea, mode: "refine" }),
+    /** Generates a completely new adventure, ignoring the current one. */
+    generateNew: (idea: string) => run({ idea, mode: "new" }),
   };
 }
