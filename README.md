@@ -24,47 +24,46 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 The CI pipeline is defined in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) and runs on GitHub Actions.
 
+### Split between local checks and CI
+
+- **Locally, before every push**: every check that can run on the developer machine, with a single command, `npm run verify` (format, lint, types, tests, build). Nothing is pushed if it fails.
+- **On GitHub**: only what proves the whole program still works once the pull request is merged into `main`: the full test suite and the production build, run on the merge result.
+
 ### When it runs
 
 | Event | Purpose |
 |---|---|
-| Pull request targeting `main` | Verifies every change before it is merged (on open, on each new push, on reopen) |
-| Push to `main` | Re-verifies `main` after each merge |
+| Pull request targeting `main` | Verifies the result of merging the pull request into `main` (on open, on each new push, on reopen) |
 | Manual (`workflow_dispatch`) | "Run workflow" button in the Actions tab |
 
-Pushes to a branch without a pull request do not trigger the pipeline. When a new commit is pushed to a pull request, the outdated run is cancelled; runs on `main` are never cancelled.
+Pushes to a branch without a pull request, and pushes to `main`, do not trigger the pipeline: `main` only changes through pull requests that were already verified. When a new commit is pushed to a pull request, the outdated run is cancelled.
 
 ### What it checks
 
-A single job, `verify`, runs on `ubuntu-latest` with Node.js 24 (matching `engines` in `package.json`), with a 10-minute timeout:
+A single job, `verify`, runs on `ubuntu-latest` with Node.js 24 (matching `engines` in `package.json`), with a 10-minute timeout, on the merge commit GitHub builds for the pull request:
 
 | Step | Command | Purpose |
 |---|---|---|
 | Install | `npm ci` | Clean install of the exact versions locked in `package-lock.json`; fails if the lock file is out of sync |
-| Format | `npm run format:check` | Prettier formatting check (run `npm run format` to fix) |
-| Lint | `npm run lint` | ESLint static analysis |
-| Types | `npm run typecheck` | Generates Next.js types (`next typegen`), then runs `tsc --noEmit` |
-| Tests | `npm test` | Runs the Vitest suite once |
-| Build | `npm run build` | Next.js production build |
+| Tests | `npm test` | Non-regression: the whole Vitest suite |
+| Build | `npm run build` | Next.js production build of the whole application, including type checking of the application code |
 
 Steps run in this order and the job stops at the first failure: the check turns red and the logs are available in the Actions tab ("Re-run failed jobs" to retry).
 
 The npm download cache is restored by `actions/setup-node` and keyed on the hash of `package-lock.json`. `node_modules` is never cached.
 
-### Running the same checks locally
+### Local checks
 
 ```bash
 npm ci
-npm run format:check
-npm run lint
-npm run typecheck
-npm test
-npm run build
+npm run verify
 ```
+
+`npm run verify` runs, in order and stopping at the first failure: `format:check` (Prettier, fix with `npm run format`), `lint` (ESLint), `typecheck` (`next typegen` then `tsc --noEmit`, tests included), `test` and `build`.
 
 ### Adding tests
 
-Vitest automatically picks up `*.test.ts(x)` and `*.spec.ts(x)` files: new tests run in CI without changing the workflow. Once the first test exists, remove `--passWithNoTests` from the `test` script so that an empty suite fails.
+Vitest automatically picks up `*.test.ts(x)` and `*.spec.ts(x)` files: new tests run locally and in CI without changing the workflow.
 
 ### Secrets and LLM calls
 
