@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useReducer } from "react";
 import type { Adventure } from "@/lib/adventure/Adventure";
+import { createAdventureChecker } from "@/lib/adventure/createAdventureChecker";
 import {
   AdventureTextChecker,
   type TextIssues,
@@ -15,6 +16,7 @@ import {
 
 const textChecker = new AdventureTextChecker();
 const NO_ISSUES: TextIssues = new Map();
+const ruleChecker = createAdventureChecker();
 
 /**
  * Text editing of the generated adventure (F4). Each newly generated adventure
@@ -35,6 +37,13 @@ export function useAdventureEditor(generated: Adventure | null) {
     [state.adventure],
   );
 
+  // State of every rule, recomputed on each change (F5)
+  const report = useMemo(
+    () =>
+      state.adventure === null ? null : ruleChecker.check(state.adventure),
+    [state.adventure],
+  );
+
   const editText = useCallback(
     (field: TextFieldRef, text: string) =>
       dispatch({ type: "editText", field, text }),
@@ -48,8 +57,12 @@ export function useAdventureEditor(generated: Adventure | null) {
     loaded: state.loaded,
     /** Problems of the texts, by field key. */
     issues,
-    /** While true, Refine (and later Play and Export) is disabled. */
+    /** While true, Refine is disabled: the server needs texts without errors. */
     hasTextErrors: issues.size > 0,
+    /** State of every rule, for the banner and the cards; null without an adventure. */
+    report,
+    /** While false, Play and Export (F6, F7) are disabled. */
+    isValid: report?.isValid ?? false,
     /** True when a text differs from the generated one. */
     isModified: isEdited(state),
     editText,
