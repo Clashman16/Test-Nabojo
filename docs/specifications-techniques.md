@@ -1357,3 +1357,63 @@ components/export/ExportDialog.tsx       Ne garde que le bouton et la fenêtre d
 2. `feat(play): add StoryPlayer`
 3. `test(play): cover playing, going back and restarting`
 4. `feat(play): add the play screen and the adventure actions`
+
+### 15.10 F8 Tests automatisés
+
+Issue [#25](https://github.com/Clashman16/Test-Nabojo/issues/25), branche `feature/f8-automated-tests`.
+
+#### 15.10.1 Vue d'ensemble
+
+```
+idée ──► AdventureGenerationService + FakeAdventureGenerator   (aucun appel à OpenAI)
+            │  aventure d'exemple figée
+            ▼
+         AdventureExporter (F7) ──► fichier .ink exporté
+            │
+            ▼
+         InkjsCompiler ──► StoryExplorer.explore(story)                lib/ink
+            │  chemins, sections visitées, problèmes
+            ▼
+         assertions : compile, chaque chemin finit sur une fin sans boucle,
+                      chaque scène et chaque fin visitée, R1 à R12 respectées (AdventureChecker, F5)
+```
+
+- Les tests des fonctionnalités précédentes couvrent déjà chaque pièce (règles, écriture Ink, lecture). F8 ajoute l'**exploration de toutes les branches** et un **test de bout en bout** sur le fichier réellement exporté.
+
+#### 15.10.2 `StoryExplorer`
+
+- **Parcours en profondeur** de tous les choix depuis le départ. Avant chaque choix, l'état de l'histoire est sauvegardé (`state.ToJson()`), puis restauré (`state.LoadJson`) pour essayer le choix suivant.
+- **Scène atteinte** : Ink ne donne plus le nom de la section une fois `-> END` atteint. L'explorateur lit donc les **compteurs de visites** des sections (`state.VisitCountAtPathString`) : la section dont le compteur augmente est la scène atteinte. Ces compteurs ne sont complets qu'avec l'option `countAllVisits` du compilateur : `InkjsCompiler` l'active (sans effet visible sur la lecture ni l'export).
+- **Boucle** : les compteurs font partie de l'état sauvegardé, donc chaque branche a les siens ; une section comptée deux fois sur un chemin est une boucle.
+- **Sections** : celles du niveau principal de l'histoire compilée (`mainContentContainer.namedContent`).
+- **Résultat** (`StoryExploration`) :
+  - `paths` : chaque chemin complet (suite de sections), terminé par la section où l'histoire s'arrête ;
+  - `visitedKnots` : sections visitées au moins une fois ;
+  - `knots` : toutes les sections de l'histoire ;
+  - `problems` : `loop` (section revue sur un chemin), `noEnding` (l'histoire s'arrête sans `-> END` : Ink le signale par une erreur « ran out of content »), `runtimeError` (autre erreur d'Ink), `tooLong` (garde : chemin de plus de 50 scènes).
+- **`InkWriter.knotNames(adventure)`** devient public : il relie chaque scène à son nom de section (`scene_1`, `ending_1`…), pour comparer les sections Ink aux scènes de l'aventure.
+
+#### 15.10.3 Fichiers
+
+```
+lib/ink/StoryExplorer.ts         Exploration de toutes les branches
+lib/ink/StoryExplorer.test.ts    Aventure d'exemple, et histoires fautives écrites à la main
+tests/export.e2e.test.ts         Idée → génération (faux LLM) → export → compilation → exploration → règles
+```
+
+#### 15.10.4 Tests
+
+| Fichier | Cas principaux |
+|---|---|
+| `StoryExplorer.test.ts` | Aventure d'exemple : 5 chemins, tous terminés sur une fin, aucune boucle, toutes les sections visitées. Histoires fautives : boucle détectée ; branche qui s'arrête sans `-> END` détectée ; section jamais visitée détectée |
+| `export.e2e.test.ts` | Parcours complet sans clé d'API ni réseau (`OPENAI_API_KEY` vide, `fetch` remplacé par une fonction qui échoue) : le fichier exporté compile ; chaque chemin finit sur l'une des 2 fins sans repasser par une scène ; chaque scène et chaque fin est visitée ; R1 à R12 respectées. Cas d'échec : export refusé si une règle n'est pas respectée ; erreur de compilation remontée |
+
+- **Sans clé ni réseau** : Vitest ne charge pas `.env.local` ; la CI n'a aucun secret ; le test de bout en bout le vérifie lui-même.
+- **CI** : elle exécute déjà `npm test` sur chaque Pull Request ; rien à changer.
+
+#### 15.10.5 Commits prévus
+
+1. `docs: specify F8 technical design`
+2. `feat(ink): add StoryExplorer and count all visits`
+3. `test(ink): cover branch exploration and its failures`
+4. `test: add the end-to-end export test`
